@@ -898,5 +898,30 @@
       673963,
       872740
     ]
+  },
+  {
+    "date": "2026-11-28T19:54:41+00:00",
+    "video_id": "-szMb_roUyM",
+    "title": "396 Hz Calming Music to Let Go of Worry & Tension – 8 Hours (2026)",
+    "hours": 8.0,
+    "seed": 892611,
+    "theme": "frequency",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": 396.0,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      25613,
+      22555,
+      44703,
+      15138,
+      14955,
+      23567,
+      144597,
+      16111
+    ],
+    "sound_ids": []
   }
 ]
