@@ -151,7 +151,7 @@ themes:
     vf_extra: "eq=brightness=-0.05:saturation=0.8"
     video_maxrate: 2M
     no_extra: true
-    playlist: null            # à remplacer par l'ID de la playlist « Baby Sleep Sounds » une fois créée
+    playlist: "PLYZxSlgtczEc"   # « Baby Sleep Sounds 👶 White Noise, Womb Sounds & Shush – 10 Hours » (créée le 01/12)
   baby_womb:
     <<: *baby
     kind: womb
