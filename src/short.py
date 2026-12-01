@@ -23,7 +23,7 @@ from pathlib import Path
 import yaml
 from PIL import Image, ImageDraw
 
-from . import footage, noise, soundscape, sources, tonal
+from . import baby, footage, noise, soundscape, sources, tonal
 from .visual import _font
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,7 +56,13 @@ TITLES = {
     "pink_noise": ["Pink Noise for Deep Sleep 🌙 #shorts", "Soft Pink Noise to Relax 🌙 #shorts"],
     "green_noise": ["Green Noise for Sleep & Calm 🌿 #shorts", "Soothing Green Noise to Unwind 🌿 #shorts"],
     "white_noise": ["White Noise for Sleep & Focus 🌙 #shorts", "Soft White Noise to Block Out Noise 🌙 #shorts"],
+    # sons pour bébé (01/12) : on s'adresse au parent, aucune allégation
+    "baby_white": ["White Noise That Helps Babies Sleep 👶 #shorts", "Soft White Noise for Your Baby's Bedtime 👶 #shorts"],
+    "baby_womb": ["Womb Sounds & Heartbeat for Newborns 👶 #shorts", "Mother's Heartbeat Sound to Soothe a Newborn 👶 #shorts"],
+    "baby_shush": ["Gentle Shushing to Calm a Fussy Baby 👶 #shorts", "Shush Sound for Baby Sleep 👶 #shorts"],
+    "baby_fan": ["Fan Sound to Help Babies Sleep 👶 #shorts", "Fan White Noise for a Fussy Baby 👶 #shorts"],
 }
+BABY = ("baby_white", "baby_womb", "baby_shush", "baby_fan")
 AR_TITLES = {
     "window": "صوت المطر على النافذة للنوم بسرعة 🌧️ #shorts",
     "forest": "صوت المطر في الغابة للنوم العميق 🌧️ #shorts",
@@ -71,20 +77,26 @@ AR_TITLES = {
     "pink_noise": "الضوضاء الوردية للنوم العميق 🌙 #shorts",
     "green_noise": "الضوضاء الخضراء للنوم والهدوء 🌿 #shorts",
     "white_noise": "الضوضاء البيضاء للنوم والتركيز 🌙 #shorts",
+    "baby_white": "الضوضاء البيضاء لمساعدة الرضع على النوم 👶 #shorts",
+    "baby_womb": "أصوات الرحم ونبضات القلب لحديثي الولادة 👶 #shorts",
+    "baby_shush": "صوت «شش» لتهدئة الرضيع 👶 #shorts",
+    "baby_fan": "صوت المروحة لمساعدة الرضع على النوم 👶 #shorts",
 }
 LINE1 = {"window": "RAIN ON THE WINDOW", "forest": "FOREST RAIN", "lake": "RAIN ON THE LAKE",
          "roof": "RAIN ON THE ROOF", "fireplace": "COZY FIREPLACE", "ocean": "OCEAN WAVES",
          "waterfall": "WATERFALL", "binaural": "ALPHA WAVES 10 HZ", "frequency": "{hz} HZ CALM MUSIC",
          "brown_noise": "BROWN NOISE", "pink_noise": "PINK NOISE", "green_noise": "GREEN NOISE",
-         "white_noise": "WHITE NOISE"}
+         "white_noise": "WHITE NOISE", "baby_white": "WHITE NOISE FOR BABIES", "baby_womb": "WOMB & HEARTBEAT",
+         "baby_shush": "GENTLE SHUSHING", "baby_fan": "FAN SOUND FOR BABIES"}
 HASHTAGS = {"fireplace": "#fireplace #sleepsounds", "ocean": "#oceanwaves #sleepsounds",
             "waterfall": "#waterfallsounds #sleepsounds", "binaural": "#binauralbeats #stressrelief",
             "frequency": "#{hz}hz #relaxingmusic", "brown_noise": "#brownnoise #sleepsounds",
             "pink_noise": "#pinknoise #sleepsounds", "green_noise": "#greennoise #sleepsounds",
-            "white_noise": "#whitenoise #sleepsounds"}
+            "white_noise": "#whitenoise #sleepsounds",
+            **{t: "#babysleep #whitenoise" for t in ("baby_white", "baby_womb", "baby_shush", "baby_fan")}}
 
 
-def _overlay(theme: str, hz: str, path: str) -> None:
+def _overlay(theme: str, hz: str, path: str, hours: float = 8) -> None:
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     # bandeau sombre très doux en haut et en bas pour la lisibilité
@@ -94,10 +106,11 @@ def _overlay(theme: str, hz: str, path: str) -> None:
     for y in range(H - 760, H):
         a = int(140 * min(1, (y - (H - 760)) / 260))
         d.line([(0, y), (W, y)], fill=(0, 0, 0, a))
-    sub = "FOR ANXIETY & DEEP SLEEP" if theme in ("frequency", "binaural") else "FOR DEEP SLEEP & CALM"
+    sub = ("FOR ANXIETY & DEEP SLEEP" if theme in ("frequency", "binaural")
+           else "TO HELP BABY SLEEP" if theme in BABY else "FOR DEEP SLEEP & CALM")
     # le bas de l'écran (~25 %) est masqué par l'interface des Shorts : textes placés plus haut
     lines = [(LINE1[theme].format(hz=hz), 84, 190), (sub, 52, 300),
-             ("Full 8-hour version on my channel", 46, H - 640), ("Calm Haven Sounds", 46, H - 570)]
+             (f"Full {hours:g}-hour version on my channel", 46, H - 640), ("Calm Haven Sounds", 46, H - 570)]
     for text, size, y in lines:
         f = _font(size)
         while d.textlength(text, font=f) > W - 80:
@@ -172,7 +185,8 @@ def main() -> None:
     per_video: dict[str, int] = {}
     for sh in shorts:
         per_video[sh["for_video"]] = per_video.get(sh["for_video"], 0) + 1
-    longs = [h for h in history if h.get("hours", 0) >= 1 and not h.get("black")]
+    # écrans noirs exclus, sauf bébé (le Short montre un ciel de nuit et renvoie vers l'écran noir)
+    longs = [h for h in history if h.get("hours", 0) >= 1 and (not h.get("black") or h.get("theme") in BABY)]
     freq = ("frequency", "binaural")
     if args.video:
         target = next(h for h in history if h["video_id"] == args.video)
@@ -211,7 +225,14 @@ def main() -> None:
         raise SystemExit("Aucun clip exploitable.")
 
     audio = str(out / "short_audio.m4a")
-    if tcfg.get("mode") == "noise":
+    if tcfg.get("mode") == "baby" and tcfg["kind"] != "fan":
+        baby.render(SECONDS, audio, seed, tcfg["kind"], fade_in=2)
+    elif tcfg.get("mode") == "baby":
+        sounds = sources.freesound_sounds(rng.choice(tcfg["sound"]), 4, assets, rng)
+        raw = str(out / "short_fan_raw.m4a")
+        soundscape.mix([s["path"] for s in sounds], [], SECONDS, raw, seed, steady=True)
+        baby.safety_pass(raw, audio, SECONDS, fade_in=2)
+    elif tcfg.get("mode") == "noise":
         noise.render(SECONDS, audio, seed, color=tcfg["color"])
     elif tcfg.get("mode") == "tonal":
         tonal.render(SECONDS, audio, seed, f0=float(hz or 432), beat=float(tcfg.get("binaural_beat", 6)))
@@ -222,7 +243,8 @@ def main() -> None:
                        bed_gain=float(tcfg.get("bed_gain", 1.0)))
 
     overlay = str(out / "short_overlay.png")
-    _overlay(theme, hz_s, overlay)
+    long_h = float(target.get("hours", 8))
+    _overlay(theme, hz_s, overlay, long_h)
     video = str(out / "short.mp4")
     _video([c["path"] for c in clips], overlay, audio, video, rng)
     print(f"Short prêt : {Path(video).stat().st_size / 1e6:.1f} Mo", flush=True)
@@ -231,20 +253,25 @@ def main() -> None:
     used = {sh["title"] for sh in shorts}
     pool = [t.format(hz=hz_s) for t in TITLES[theme]]
     title = next((t for t in pool if t not in used), pool[len(shorts) % len(pool)])
-    desc = (f"Full 8-hour version, no mid-roll ads: {long_url}\n\n"
+    desc = (f"Full {long_h:g}-hour version, no mid-roll ads: {long_url}\n\n"
             f"{target['title']}\n\n"
             "Real footage and sounds, no talking. Subscribe to Calm Haven Sounds for more: "
             "https://www.youtube.com/@CalmHavenSounds-z4p?sub_confirmation=1\n\n"
             + HASHTAGS.get(theme, "#rainsounds #sleepsounds").format(hz=hz_s) + " #shorts")
     if theme in metadata_noise:
         desc = desc.replace("Real footage and sounds, no talking.", "Real footage, steady noise, no talking.")
+    if theme in BABY:
+        desc = desc.replace("Real footage and sounds, no talking.",
+                            "Calm night-sky footage, a steady sound, no music and no talking. For parents: keep the "
+                            "volume low and the phone far from the crib.")
     if theme in ("frequency", "binaural"):
         desc = desc.replace("Real footage and sounds, no talking.", "Real footage, original calm music, no talking.")
     meta = {
         "title": title[:100], "description": desc,
-        "tags": ["shorts", "sleep sounds", "relaxing", "calm haven sounds", theme],
+        "tags": (["shorts", "baby sleep sounds", "white noise for babies", "baby sleep", "calm haven sounds"]
+                 if theme in BABY else ["shorts", "sleep sounds", "relaxing", "calm haven sounds", theme]),
         "localizations": {"ar": {"title": AR_TITLES[theme].format(hz=hz_s)[:100],
-                                 "description": f"النسخة الكاملة 8 ساعات بدون إعلانات في المنتصف: {long_url}\n\n#shorts"}},
+                                 "description": f"النسخة الكاملة {long_h:g} ساعات بدون إعلانات في المنتصف: {long_url}\n\n#shorts"}},
     }
     (out / "short_metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     if args.dry_run:

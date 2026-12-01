@@ -125,8 +125,10 @@ TONE_LEVEL = 0.07        # niveau des battements binauraux (le fond nature passe
 
 
 def mix(bed_paths: list[str], thunder_paths: list[str], seconds: int, out_path: str, seed: int,
-        beat: float | None = None, carrier: float = 200.0, bed_gain: float = 1.0) -> None:
-    """Si « beat » est donné : ajoute un battement binaural (Hz) sur le fond sonore réel."""
+        beat: float | None = None, carrier: float = 200.0, bed_gain: float = 1.0,
+        steady: bool = False) -> None:
+    """Si « beat » est donné : ajoute un battement binaural (Hz) sur le fond sonore réel.
+    steady=True (sons pour bébé) : volume presque constant (variations ≤ ±1 dB environ)."""
     rng = random.Random(seed)
     beds = [_normalize(decode(p), 0.1) for p in bed_paths]
     beds = [b for b in beds if len(b) > 100 * SR]
@@ -140,8 +142,9 @@ def mix(bed_paths: list[str], thunder_paths: list[str], seconds: int, out_path: 
     total = seconds * SR
     voices = [_bed_events(total, beds, rng, phase=0.0), _bed_events(total, beds, rng, phase=1.0)]
     thunder_ev = _thunder_events(total, thunders, rng)
-    env_a = _envelope(total, rng, 0.45, 1.0)
-    env_b = _envelope(total, rng, 0.45, 1.0)
+    lo = 0.85 if steady else 0.45
+    env_a = _envelope(total, rng, lo, 1.0)
+    env_b = _envelope(total, rng, lo, 1.0)
     breathe = _envelope(total, rng, 0.8, 1.0, (240, 600))
 
     enc = subprocess.Popen(

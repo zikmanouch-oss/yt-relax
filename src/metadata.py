@@ -512,6 +512,114 @@ def _build_noise(color: str, hours: float, seed: int, clips: list[dict], video_s
             "thumb_line2": ("BLACK SCREEN" if black else "DEEP SLEEP & FOCUS") + (f" • {h} HOURS" if hours >= 1 else "")}
 
 
+# ------------------------------------------------------------ sons pour bébé (01/12/2026)
+# Consigne claude/consigne-agent-web-bebe.md : on s'adresse AU PARENT, jamais à l'enfant ;
+# aucune allégation (pas de « cures colic », « scientifically proven », « stops crying ») ;
+# bloc sécurité obligatoire (volume bas, appareil loin du berceau) ; 3 hashtags maximum.
+BABY = {"baby_white": "white", "baby_womb": "womb", "baby_shush": "shush", "baby_fan": "fan"}
+NOISE_PLAYLIST = "PLaQ99eJLzp64"   # « Brown Noise, Pink Noise & White Noise for Sleep and Focus »
+BABY_TITLES = {
+    ("white", True): ["White Noise for Babies – {h} Hours Black Screen to Help Baby Sleep ({y})",
+                      "Baby White Noise Black Screen – {h} Hours of Soft, Steady Sound for Sleep ({y})"],
+    ("womb", True): ["Womb Sounds & Heartbeat for Newborns – {h} Hours Black Screen ({y})",
+                     "Mother's Heartbeat & Womb Sounds for Baby Sleep – Black Screen, {h} Hours ({y})"],
+    ("shush", True): ["Shush Sound for Babies – {h} Hours Black Screen to Calm Baby ({y})",
+                      "Gentle Shushing for Baby Sleep – Black Screen, {h} Hours ({y})"],
+    ("fan", True): ["Fan Sound for Babies – {h} Hours Black Screen White Noise ({y})",
+                    "Fan White Noise for Fussy Babies – Black Screen, {h} Hours ({y})"],
+    ("white", False): ["White Noise for Babies – {h} Hours with a Calm Night Sky ({y})",
+                       "Soothing White Noise to Help Baby Sleep – {h} Hours, Calm Night Sky ({y})"],
+    ("womb", False): ["Womb Sounds & Heartbeat for Newborns – {h} Hours with a Calm Night Sky ({y})",
+                      "Heartbeat & Womb Sounds to Soothe a Newborn – {h} Hours, Night Sky ({y})"],
+    ("shush", False): ["Shush Sound for Babies – {h} Hours of Gentle Shushing to Calm Baby ({y})",
+                       "Gentle Shushing to Soothe Your Baby – {h} Hours, Calm Night Sky ({y})"],
+    ("fan", False): ["Fan Sound for Babies – {h} Hours of Soothing White Noise for Fussy Babies ({y})",
+                     "Fan White Noise for Baby Sleep – {h} Hours with a Calm Night Sky ({y})"],
+}
+BABY_LEAD = {"white": "White noise for babies", "womb": "Womb sounds and heartbeat for newborns",
+             "shush": "Shush sound for babies", "fan": "Fan sound for babies"}
+BABY_WHAT = {"white": "soft, steady white noise", "womb": "a deep, muffled womb whoosh with a slow heartbeat",
+             "shush": "gentle, rhythmic shushing", "fan": "the steady hum of a real electric fan"}
+BABY_ABOUT = {
+    "white": "This white noise is softened: the sharp high tones are rounded off, so it sounds like a gentle, "
+             "even \"shhh\" rather than harsh static. Many parents use white noise as part of a calm bedtime routine.",
+    "womb": "Before birth, babies hear a constant whoosh of blood flow and their mother's heartbeat. This sound "
+            "recreates that deep, muffled whoosh with a slow, steady heartbeat (about 60 to 68 beats per minute), "
+            "which is why many parents like it in the newborn weeks.",
+    "shush": "A soft, rhythmic \"shhh… shhh…\", like a parent gently shushing, over a quiet bed of pink noise. "
+             "Shushing is one of the oldest ways parents settle a fussy baby.",
+    "fan": "The even hum of a real electric fan: a familiar, steady sound that many parents use to settle "
+           "a fussy baby and cover household noise.",
+}
+BABY_BULLET = {"white": "🔊 Softened white noise, no harsh high tones",
+               "womb": "💓 Slow heartbeat over a deep womb whoosh",
+               "shush": "🤫 Gentle shushing over soft pink noise",
+               "fan": "🌀 Real electric fan recordings"}
+BABY_HASHTAGS = {"white": "#whitenoiseforbabies #babysleep #whitenoise",
+                 "womb": "#wombsounds #babysleep #newborn",
+                 "shush": "#shushing #babysleep #whitenoise",
+                 "fan": "#fansound #babysleep #whitenoise"}
+BABY_TAGS = {
+    "white": ["white noise for babies", "baby white noise", "white noise baby sleep", "white noise for baby"],
+    "womb": ["womb sounds", "womb sounds for newborns", "heartbeat for baby", "mother heartbeat sound",
+             "in utero sounds"],
+    "shush": ["shush sound for babies", "shushing sound", "shh sound for baby", "shush white noise"],
+    "fan": ["fan sound for babies", "fan noise for baby sleep", "fan white noise", "fan sound"],
+}
+BABY_THUMB = {"white": "WHITE NOISE FOR BABIES", "womb": "WOMB SOUNDS & HEARTBEAT",
+              "shush": "SHUSH FOR BABIES", "fan": "FAN SOUND FOR BABIES"}
+BABY_SAFETY = ("👶 For parents: play it at a low volume and keep your phone or speaker far from the crib "
+               "(about 2 m / 7 ft).\n"
+               "⚠️ A sleep aid, not a medical treatment. If you are worried about your baby's sleep, crying "
+               "or health, please talk to your pediatrician.")
+BABY_DESCRIPTION = """{lead}: {h} hours of {what}{black_txt} to soothe your baby and help them drift off to sleep.
+
+{about} No music, no voices, no sudden sounds: the level stays steady all night, so it can play quietly \
+for naps and bedtime and cover household noise like traffic, the TV or a barking dog.
+
+{bullet}
+🌙 {h} hours, uninterrupted: play it all night
+{screen}
+🚫 No mid-roll ads: nothing will interrupt your baby's sleep
+{safety}
+
+⏱️ Sleep timer
+{chapters}
+
+""" + "{anchor}" + """
+
+— Credits —
+{credits}
+
+{hashtags}
+"""
+
+
+def _build_baby(kind: str, hours: float, seed: int, clips: list[dict], sounds: list[dict],
+                video_source: str, y: int, black: bool) -> dict:
+    rnd = random.Random(seed)
+    h = f"{hours:g}"
+    title = rnd.choice(BABY_TITLES[(kind, black)]).format(h=h, y=y)
+    image = f"{'Thumbnail image' if black else 'Footage'}: {video_source} — {_names(clips)}"
+    credits = (f"Sounds: Freesound (freesound.org, CC0) — {_names(sounds)}\n{image}" if kind == "fan"
+               else f"Sound: generated by Calm Haven Sounds\n{image}")
+    desc = BABY_DESCRIPTION.format(
+        lead=BABY_LEAD[kind], h=h, what=BABY_WHAT[kind], black_txt=" with a black screen" if black else "",
+        about=BABY_ABOUT[kind], bullet=BABY_BULLET[kind],
+        screen="⬛ Black screen: no light in the nursery, just the sound" if black
+        else "🌌 Dimmed night-sky footage: lower your screen brightness, or let the sound play with the screen off",
+        safety=BABY_SAFETY, chapters=chapters(hours), anchor=SUBSCRIBE_ANCHOR, credits=credits,
+        hashtags=BABY_HASHTAGS[kind])
+    tags = BABY_TAGS[kind] + ["baby sleep sounds", "sounds for baby sleep", "baby sleep", "newborn sleep",
+                              "help baby sleep", "white noise", f"baby sleep sounds {h} hours",
+                              f"baby sleep sounds {y}", "calm haven sounds"]
+    if black:
+        tags += ["black screen", "baby sleep sounds black screen"]
+    return {"title": title[:100], "description": desc, "tags": tags,
+            "thumb_line1": BABY_THUMB[kind],
+            "thumb_line2": ("BLACK SCREEN" if black else "BABY SLEEP") + (f" • {h} HOURS" if hours >= 1 else "")}
+
+
 def build(theme: str, thunder: bool, hours: float, seed: int,
           clips: list[dict], sounds: list[dict], video_source: str = "Pixabay (pixabay.com)",
           year: int | None = None, black: bool = False, beat: float | None = None,
@@ -519,6 +627,9 @@ def build(theme: str, thunder: bool, hours: float, seed: int,
     if theme in NOISE:
         y = year or _dt.datetime.now(_dt.timezone.utc).year
         return _build_noise(NOISE[theme], hours, seed, clips, video_source, y, black)
+    if theme in BABY:
+        y = year or _dt.datetime.now(_dt.timezone.utc).year
+        return _build_baby(BABY[theme], hours, seed, clips, sounds, video_source, y, black)
     if theme == "frequency":
         y = year or _dt.datetime.now(_dt.timezone.utc).year
         return _build_frequency(hz or 432, hours, seed, clips, video_source, y, sounds, bed, black, theta)
@@ -579,7 +690,8 @@ PLAYLIST_LABEL = {"fireplace": "More fireplace sounds", "ocean": "More ocean sou
                   "waterfall": "More waterfall sounds", "binaural": "More binaural beats sessions",
                   "frequency": "More calming frequency music",
                   **{t: "More brown, pink, green & white noise" for t in
-                     ("brown_noise", "pink_noise", "green_noise", "white_noise")}}
+                     ("brown_noise", "pink_noise", "green_noise", "white_noise")},
+                  **{t: "More baby sleep sounds" for t in ("baby_white", "baby_womb", "baby_shush", "baby_fan")}}
 
 
 CALM_PLAYLIST = "PLEChJox9ZBJU"  # « Calming Sounds for Anxiety & Stress Relief »
@@ -590,6 +702,9 @@ def link_lines(theme: str, playlist_id: str | None) -> list[str]:
     if playlist_id:
         label = PLAYLIST_LABEL.get(theme, "More rain sounds")
         lines.append(f"📂 {label}: https://www.youtube.com/playlist?list={playlist_id}")
+    if theme in BABY:   # bébé : pas de lien anxiété (public différent), lien vers les bruits colorés
+        lines.append(f"🌙 Brown, pink & white noise: https://www.youtube.com/playlist?list={NOISE_PLAYLIST}")
+        return lines
     lines.append(f"😌 Calming sounds for anxiety & stress: https://www.youtube.com/playlist?list={CALM_PLAYLIST}")
     return lines
 
@@ -738,11 +853,46 @@ AR_NOISE_DESC = """{name} للنوم: {hh} من صوت ثابت وهادئ يس�
 """
 
 
+AR_BABY = {"white": "الضوضاء البيضاء للرضع", "womb": "أصوات الرحم ونبضات القلب لحديثي الولادة",
+           "shush": "صوت التهدئة «شش» للرضع", "fan": "صوت المروحة للرضع"}
+AR_BABY_DESC = """{name}: {hh} من صوت هادئ وثابت لتهدئة طفلك ومساعدته على النوم.
+
+بدون موسيقى وبدون كلام وبدون أصوات مفاجئة: يبقى الصوت ثابتاً طوال الليل، مناسب للقيلولة ووقت النوم.
+
+🌙 {hh} متواصلة: شغّله طوال الليل
+{black_line}🚫 بدون إعلانات في منتصف الفيديو
+👶 للوالدين: شغّل الصوت بمستوى منخفض وضع الهاتف أو مكبر الصوت بعيداً عن سرير الطفل (حوالي 2 متر).
+⚠️ وسيلة مساعدة على النوم وليست علاجاً طبياً. إذا كنت قلقاً بشأن نوم طفلك أو بكائه أو صحته، استشر طبيب الأطفال.
+
+⏱️ مؤقت النوم
+{chapters}
+
+🔔 اشترك في Calm Haven Sounds لمزيد من الأصوات الهادئة كل أسبوع.
+{links}
+
+المصادر: {src}
+
+#نوم_الرضع #ضوضاء_بيضاء #أصوات_للنوم
+"""
+
+
 def arabic(theme: str, thunder: bool, hours: float, black: bool, playlist_id: str | None,
            year: int | None = None, beat: float | None = None, hz: float | None = None,
            bed: str | None = None, theta: bool = False) -> dict:
     y = year or _dt.datetime.now(_dt.timezone.utc).year
     hh = _ar_hours(hours)
+    if theme in BABY:
+        kind = BABY[theme]
+        name = AR_BABY[kind]
+        links = [f"👉 اشترك: {CHANNEL_URL}?sub_confirmation=1"]
+        if playlist_id:
+            links.append(f"📂 المزيد: https://www.youtube.com/playlist?list={playlist_id}")
+        links.append(f"🌙 الضوضاء البنية والوردية والبيضاء: https://www.youtube.com/playlist?list={NOISE_PLAYLIST}")
+        title = f"{name} لمساعدة طفلك على النوم{'، شاشة سوداء' if black else ''} – {hh} ({y})"
+        src = ("Freesound (أصوات CC0)" if kind == "fan" else "الصوت من إنتاج Calm Haven Sounds") + " — Pixabay (صورة)"
+        desc = AR_BABY_DESC.format(name=name, hh=hh, chapters=_ar_chapters(hours), links="\n".join(links), src=src,
+                                   black_line="⬛ شاشة سوداء: لا ضوء في غرفة الطفل، فقط الصوت\n" if black else "")
+        return {"title": title[:100], "description": desc}
     if theme in NOISE:
         name = AR_NOISE[NOISE[theme]]
         links = [f"👉 اشترك: {CHANNEL_URL}?sub_confirmation=1"]

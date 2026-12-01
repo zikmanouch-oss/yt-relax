@@ -27,9 +27,13 @@ def probe_duration(path: str) -> float:
     return float(json.loads(out)["format"]["duration"])
 
 
-def normalize(src: str, dest: str) -> str:
+def normalize(src: str, dest: str, vf_extra: str | None = None) -> str:
+    """vf_extra : filtre ajouté (ex. bébé : image assombrie et désaturée, pas de lumière vive la nuit)."""
+    vf = f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS}"
+    if vf_extra:
+        vf += "," + vf_extra
     _run(["ffmpeg", "-y", "-v", "error", "-i", src, "-an",
-          "-vf", f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},format=yuv420p",
+          "-vf", vf + ",format=yuv420p",
           "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", dest])
     return dest
 

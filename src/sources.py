@@ -24,6 +24,9 @@ BANNED_TAGS = {
     "christmas", "santa", "gift", "gifts", "stocking", "candle", "candles", "tv", "television",
     "surf", "surfer", "surfing", "boat", "boats", "ship", "yacht", "swimming", "swimmer", "bikini",
     "drone", "aerial", "sunbathing", "tourist", "tourists", "resort", "hotel",
+    # sons pour bébé (01/12) : rien qui s'adresse aux enfants (règle « conçu pour les enfants »)
+    "baby", "babies", "infant", "newborn", "kid", "kids", "toy", "toys", "teddy", "nursery", "crib",
+    "cradle", "mobile", "lullaby", "cute", "kawaii",
     # images de synthèse : la chaîne déclare « pas de contenu IA »
     "ai", "ai generated", "ai-generated", "generated", "artificial intelligence", "3d", "3d render",
     "render", "rendering", "cgi", "digital art", "illustration", "animation", "animated", "cartoon",

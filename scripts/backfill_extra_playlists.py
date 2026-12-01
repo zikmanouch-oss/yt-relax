@@ -11,7 +11,9 @@ from src.upload import _client  # noqa: E402
 
 cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
 history = json.loads((ROOT / "history.json").read_text(encoding="utf-8"))
-videos = [h["video_id"] for h in history if float(h.get("hours", 0)) >= 1]
+# les ambiances marquées « no_extra » (sons pour bébé) ne vont pas dans la playlist anxiété
+skip = {t for t, c in cfg["themes"].items() if isinstance(c, dict) and c.get("no_extra")}
+videos = [h["video_id"] for h in history if float(h.get("hours", 0)) >= 1 and h.get("theme") not in skip]
 yt = _client()
 for pl in cfg.get("extra_playlists") or []:
     have = {i["contentDetails"]["videoId"] for i in

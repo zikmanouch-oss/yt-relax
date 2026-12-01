@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from . import footage, metadata, noise, soundscape, sources, tonal, visual
+from . import baby, footage, metadata, noise, soundscape, sources, tonal, visual
 
 ROOT = Path(__file__).resolve().parent.parent
 HISTORY = ROOT / "history.json"
@@ -31,8 +31,11 @@ def load_history() -> list:
 
 FAMILY = {"fireplace": "fireplace", "ocean": "ocean", "waterfall": "waterfall", "binaural": "binaural",
           "frequency": "binaural", "brown_noise": "noise", "pink_noise": "noise", "green_noise": "noise",
-          "white_noise": "noise"}  # toutes les autres ambiances = « rain »
-FAMILIES = ("binaural", "noise", "ocean", "fireplace", "waterfall", "rain")
+          "white_noise": "noise",
+          # sons pour endormir les bébés (01/12/2026, consigne claude/consigne-agent-web-bebe.md)
+          "baby_white": "baby", "baby_womb": "baby", "baby_shush": "baby", "baby_fan": "baby"}
+# toutes les autres ambiances = « rain »
+FAMILIES = ("binaural", "noise", "ocean", "fireplace", "waterfall", "baby", "rain")
 STATS = ROOT / "stats" / "daily.json"
 
 
@@ -140,8 +143,6 @@ def main() -> None:
     args = ap.parse_args()
 
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
-    hours = args.hours if args.hours is not None else float(cfg["hours"])
-    seconds = int(hours * 3600)
     history = load_history()
     shorts_file = ROOT / "shorts.json"
     all_shorts = json.loads(shorts_file.read_text(encoding="utf-8")) if shorts_file.exists() else []
@@ -172,6 +173,12 @@ def main() -> None:
         # règle du propriétaire (06/11) : un seul écran noir par ambiance
         raise SystemExit(f"Un écran noir existe déjà pour l'ambiance « {variant['theme']} » : publication annulée.")
     theme, thunder = variant["theme"], bool(variant["thunder"])
+    baby_mode = cfg["themes"][theme].get("mode") == "baby"
+    if baby_mode:
+        thunder = False   # bébé : jamais de tonnerre ni d'événement soudain
+    # durée : option --hours, sinon celle de l'ambiance (bébé : 10 h), sinon config.yaml
+    hours = args.hours if args.hours is not None else float(cfg["themes"][theme].get("hours", cfg["hours"]))
+    seconds = int(hours * 3600)
     beat = float(variant.get("beat", 10)) if theme == "binaural" else None
     hz = float(variant.get("hz", 432)) if theme == "frequency" else None
     bed = variant.get("bed") if theme == "frequency" else None
@@ -209,9 +216,11 @@ def main() -> None:
         raise SystemExit("Pas assez de clips vidéo exploitables.")
     tonal_mode = tcfg.get("mode") == "tonal"
     noise_mode = tcfg.get("mode") == "noise"       # bruit coloré synthétisé : aucun enregistrement
-    sounds = [] if noise_mode or (tonal_mode and not bed) else sources.freesound_sounds(
+    # bébé : seul le ventilateur utilise de vrais enregistrements, les autres sons sont calculés
+    synth_only = noise_mode or (tonal_mode and not bed) or (baby_mode and tcfg.get("kind") != "fan")
+    sounds = [] if synth_only else sources.freesound_sounds(
         rng.choice(tcfg["sound"]), int(cfg.get("sounds_per_video", 5)), assets, rng, avoid=avoid_sounds)
-    if not noise_mode and (not tonal_mode or bed) and len(sounds) < 3:
+    if not synth_only and len(sounds) < 3:
         sounds += sources.freesound_sounds(tcfg.get("fallback_sound", "rain"), 5 - len(sounds), assets, rng,
                                            avoid=avoid_sounds | {s["id"] for s in sounds})
     thunders = []
@@ -224,9 +233,11 @@ def main() -> None:
     if black:
         frame = footage.frame(clips[0]["path"], 3.0, str(out / "frame.png"))
     else:
-        norm = [footage.normalize(c["path"], str(assets / f"n{i}.mp4")) for i, c in enumerate(clips)]
+        norm = [footage.normalize(c["path"], str(assets / f"n{i}.mp4"), tcfg.get("vf_extra"))
+                for i, c in enumerate(clips)]
         seg_target = min(int(cfg.get("segment_minutes", 15) * 60), max(60, seconds))
-        loop_len = footage.build_segment(norm, seg_target, segment, rng, cfg.get("video_maxrate", "3M"))
+        loop_len = footage.build_segment(norm, seg_target, segment, rng,
+                                         tcfg.get("video_maxrate", cfg.get("video_maxrate", "3M")))
         step(f"Segment vidéo de {loop_len / 60:.1f} min prêt", t0)
 
     # 3. Son : mixage des enregistrements réels
@@ -244,6 +255,18 @@ def main() -> None:
         tonal.render(seconds, audio, seed, f0=hz, beat=float(tcfg.get("binaural_beat", 6)))
     elif noise_mode:
         noise.render(seconds, audio, seed, color=tcfg["color"])
+    elif baby_mode:
+        if tcfg["kind"] == "fan":
+            raw = str(out / "fan_raw.m4a")
+            soundscape.mix([s["path"] for s in sounds], [], seconds, raw, seed, steady=True)
+            baby.safety_pass(raw, audio, seconds)
+            Path(raw).unlink(missing_ok=True)
+        else:
+            baby.render(seconds, audio, seed, tcfg["kind"])
+        level = baby.check_level(audio)
+        print(f"Contrôle du volume (bébé) : {level}", flush=True)
+        if not level["ok"]:
+            raise SystemExit(f"Son bébé refusé : pic de volume détecté ({level}). Rien n'est publié.")
     else:
         soundscape.mix([s["path"] for s in sounds], [s["path"] for s in thunders], seconds, audio, seed,
                        beat=beat, carrier=float(tcfg.get("carrier_hz", 200)),
@@ -284,6 +307,8 @@ def main() -> None:
     up_cfg = dict(cfg)
     if "playlist" in tcfg:
         up_cfg["playlist_id"] = tcfg["playlist"]
+    if tcfg.get("no_extra"):          # bébé : pas dans la playlist anxiété (public différent)
+        up_cfg["extra_playlists"] = []
     video_id = upload.upload(video, thumb, meta, up_cfg)
     entry = {
         "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),

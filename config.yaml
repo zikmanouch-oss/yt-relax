@@ -56,6 +56,16 @@ variants:
   - { theme: green_noise, thunder: false }
   - { theme: pink_noise,  thunder: false }
   - { theme: white_noise, thunder: false }
+  # sons pour endormir les bébés (01/12/2026, décision du propriétaire) : sons « pour parents » uniquement,
+  # aucune berceuse. D'abord l'écran noir de chaque son, puis la version nature sombre (ciel de nuit).
+  - { theme: baby_white, thunder: false, black: true }
+  - { theme: baby_womb,  thunder: false, black: true }
+  - { theme: baby_shush, thunder: false, black: true }
+  - { theme: baby_fan,   thunder: false, black: true }
+  - { theme: baby_white, thunder: false }
+  - { theme: baby_womb,  thunder: false }
+  - { theme: baby_shush, thunder: false }
+  - { theme: baby_fan,   thunder: false }
 
 themes:
   window:
@@ -129,4 +139,28 @@ themes:
     color: white
     video: ["snow falling", "clouds sky", "fog mountain", "calm lake fog"]
     playlist: "PLaQ99eJLzp64"   # « Brown Noise, Pink Noise & White Noise for Sleep and Focus »
+  # Sons pour bébé (src/baby.py) — consigne claude/consigne-agent-web-bebe.md.
+  # 10 h, jamais de tonnerre, volume contrôlé avant publication, pas dans la playlist anxiété.
+  # Images : ciel de nuit uniquement, assombri (pas de lumière vive dans la chambre), débit réduit
+  # (10 h à 2 Mb/s ≈ 10 Go, moins qu'une vidéo 8 h à 3 Mb/s).
+  baby_white: &baby
+    mode: baby
+    kind: white
+    hours: 10
+    video: ["starry night sky", "night sky stars", "moon clouds night", "milky way", "night sky timelapse", "full moon clouds"]
+    vf_extra: "eq=brightness=-0.05:saturation=0.8"
+    video_maxrate: 2M
+    no_extra: true
+    playlist: null            # à remplacer par l'ID de la playlist « Baby Sleep Sounds » une fois créée
+  baby_womb:
+    <<: *baby
+    kind: womb
+  baby_shush:
+    <<: *baby
+    kind: shush
+  baby_fan:
+    <<: *baby
+    kind: fan                 # seul son bébé à partir de vrais enregistrements Freesound CC0
+    sound: ["electric fan", "box fan", "fan noise", "ceiling fan"]
+    fallback_sound: "fan"
   thunder_sound: ["distant thunder", "thunder rumble"]

@@ -29,7 +29,7 @@ on:
         type: string
         default: ""
       theme:
-        description: "Forcer une ambiance (vide = rotation) : window, forest, lake, roof, fireplace, ocean, waterfall, binaural, frequency, brown_noise, pink_noise, green_noise, white_noise"
+        description: "Forcer une ambiance (vide = rotation) : window, forest, lake, roof, fireplace, ocean, waterfall, binaural, frequency, brown_noise, pink_noise, green_noise, white_noise, baby_white, baby_womb, baby_shush, baby_fan"
         type: string
         default: ""
       thunder:
