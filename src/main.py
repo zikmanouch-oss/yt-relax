@@ -220,7 +220,19 @@ def main() -> None:
     synth_only = noise_mode or (tonal_mode and not bed) or (baby_mode and tcfg.get("kind") != "fan")
     sounds = [] if synth_only else sources.freesound_sounds(
         rng.choice(tcfg["sound"]), int(cfg.get("sounds_per_video", 5)), assets, rng, avoid=avoid_sounds)
-    if not synth_only and len(sounds) < 3:
+    if baby_mode and tcfg.get("kind") == "fan":
+        # ventilateur : on ne garde que les enregistrements réguliers (pas d'allumage, de claquement, d'oscillation)
+        for q in tcfg["sound"]:
+            steady = [s for s in sounds if baby.steadiness(s["path"]) <= 1.5]
+            print(f"Ventilateur : {len(steady)}/{len(sounds)} enregistrements réguliers", flush=True)
+            if len(steady) >= 3:
+                break
+            sounds = steady + sources.freesound_sounds(q, 5, assets, rng,
+                                                       avoid=avoid_sounds | {s["id"] for s in sounds})
+        sounds = [s for s in sounds if baby.steadiness(s["path"]) <= 1.5]
+        if len(sounds) < 2:
+            raise SystemExit("Ventilateur : pas assez d'enregistrements réguliers sur Freesound. Rien n'est publié.")
+    if not synth_only and not baby_mode and len(sounds) < 3:
         sounds += sources.freesound_sounds(tcfg.get("fallback_sound", "rain"), 5 - len(sounds), assets, rng,
                                            avoid=avoid_sounds | {s["id"] for s in sounds})
     thunders = []

@@ -161,6 +161,6 @@ themes:
   baby_fan:
     <<: *baby
     kind: fan                 # seul son bébé à partir de vrais enregistrements Freesound CC0
-    sound: ["electric fan", "box fan", "fan noise", "ceiling fan"]
+    sound: ["electric fan", "box fan", "fan noise", "desk fan"]   # pas « ceiling fan » : oscille et claque (test du 01/12)
     fallback_sound: "fan"
   thunder_sound: ["distant thunder", "thunder rumble"]

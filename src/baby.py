@@ -226,14 +226,67 @@ def render(seconds: int, out_path: str, seed: int, kind: str, fade_in: float = F
         raise RuntimeError("Encodage audio échoué")
 
 
-def safety_pass(src: str, dest: str, seconds: int, fade_in: float = FADE_IN_S) -> None:
-    """Pour les enregistrements réels (ventilateur) : aigus adoucis, fondu d'entrée de 30 s, crête ≤ −6 dBFS."""
-    subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-i", src, "-af",
-         f"highpass=f=35,lowpass=f=7000,volume=-5dB,afade=t=in:d={fade_in},"
-         f"afade=t=out:st={max(0, seconds - FADE_OUT_S)}:d={FADE_OUT_S},"
-         f"alimiter=limit={PEAK}:attack=5:release=300:level=0",
-         "-c:a", "aac", "-b:a", "192k", dest], check=True)
+def steadiness(path: str, max_s: int = 900) -> float:
+    """Irrégularité d'un enregistrement : écart-type (dB) du volume par seconde, fondus exclus.
+    Un bon ventilateur reste sous ~1 dB ; un ventilateur qu'on allume, qui claque ou qui oscille dépasse 2 dB."""
+    sr = 8000
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-t", str(max_s), "-ac", "1", "-ar", str(sr),
+                          "-f", "f32le", "-"], check=True, capture_output=True).stdout
+    x = np.frombuffer(raw, np.float32)
+    n = len(x) // sr
+    if n < 60:
+        return 99.0
+    db = 20 * np.log10(np.sqrt(np.mean(x[:n * sr].reshape(n, sr).astype(np.float64) ** 2, axis=1)) + 1e-9)
+    core = db[5:-5]
+    return float(np.std(core)) + max(0.0, float(np.max(np.abs(np.diff(core)))) - 3.0)
+
+
+def safety_pass(src: str, dest: str, seconds: int, fade_in: float = FADE_IN_S, target_rms: float = 0.06) -> None:
+    """Pour les enregistrements réels (ventilateur) : nivellement automatique lent (le volume ne peut
+    ni monter ni baisser d'un coup), aigus adoucis, fondu d'entrée, plafond doux à −8 dBFS."""
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", src, "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"],
+                           stdout=subprocess.PIPE)
+    enc = _encoder(dest)
+    filters = [_ba(2, 35, "highpass"), _ba(2, 7000, "lowpass")]
+    state = [np.zeros((max(len(a), len(b)) - 1, 2)) for b, a in filters]
+    blk = SR // 2                     # le niveau est mesuré par demi-seconde
+    alpha = 1 - np.exp(-0.5 / 8.0)    # mémoire ≈ 8 s : suit les dérives lentes, ignore les détails
+    level, prev_gain, pos = None, None, 0
+    buf = np.zeros((0, 2), np.float32)
+    while True:
+        raw = dec.stdout.read(CHUNK_S * SR * 2 * 4)
+        if raw:
+            buf = np.concatenate([buf, np.frombuffer(raw, np.float32).reshape(-1, 2)])
+        last = not raw
+        m = len(buf) if last else len(buf) // blk * blk
+        if m == 0:
+            if last:
+                break
+            continue
+        x, buf = buf[:m].astype(np.float64), buf[m:]
+        for k, (b, a) in enumerate(filters):
+            x, state[k] = signal.lfilter(b, a, x, axis=0, zi=state[k])
+        out = np.empty_like(x)
+        for i in range(0, m, blk):
+            seg = x[i:i + blk]
+            r = float(np.sqrt(np.mean(seg ** 2))) + 1e-9
+            level = r if level is None else level + alpha * (r - level)
+            gain = float(np.clip(target_rms / level, 0.25, 3.0))
+            g0 = gain if prev_gain is None else prev_gain
+            out[i:i + len(seg)] = seg * np.linspace(g0, gain, len(seg))[:, None]
+            prev_gain = gain
+        t = (pos + np.arange(m)) / SR
+        out *= (np.sin(np.clip(t / fade_in, 0, 1) * np.pi / 2) ** 2
+                * np.clip((seconds - t) / FADE_OUT_S, 0, 1))[:, None]
+        out = _soft_limit(out)
+        enc.stdin.write(np.clip(out * 32767, -32768, 32767).astype("<i2").tobytes())
+        pos += m
+        if last:
+            break
+    dec.wait()
+    enc.stdin.close()
+    if enc.wait() != 0:
+        raise RuntimeError("Encodage audio échoué")
 
 
 # ------------------------------------------------------------------ contrôle
