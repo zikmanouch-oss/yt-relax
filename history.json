@@ -979,5 +979,24 @@
       266206
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2026-12-02T15:27:55+00:00",
+    "video_id": "yBjoh3gn7bc",
+    "title": "Baby White Noise Black Screen – 10 Hours of Soft, Steady Sound for Sleep (2026)",
+    "hours": 10.0,
+    "seed": 224113,
+    "theme": "baby_white",
+    "thunder": false,
+    "black": true,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      27111,
+      28690
+    ],
+    "sound_ids": []
   }
 ]
