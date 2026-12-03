@@ -998,5 +998,30 @@
       28690
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2026-12-03T20:19:40+00:00",
+    "video_id": "xSfWpwl3D3w",
+    "title": "432 Hz Relaxing Music to Calm Your Mind – 8 Hours of Soft Piano (2026)",
+    "hours": 8.0,
+    "seed": 326276,
+    "theme": "frequency",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": 432.0,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      99115,
+      99737,
+      1096,
+      283431,
+      98795,
+      225587,
+      104602,
+      234077
+    ],
+    "sound_ids": []
   }
 ]
