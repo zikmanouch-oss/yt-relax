@@ -37,14 +37,14 @@ for label in ("8 h", "Short"):
 w = main.performance_weights(cfg, history, shorts)
 counts = {f: sum(1 for h in history if main.family_of(h.get("theme")) == f) for f in main.FAMILIES}
 names = {"binaural": "Fréquences", "noise": "Bruits colorés", "ocean": "Océan", "fireplace": "Feu",
-         "waterfall": "Chute d'eau", "rain": "Pluie"}
+         "waterfall": "Chute d'eau", "baby": "Bébé", "rain": "Pluie"}
 low = min(w.values())
 lines += ["**Ambiances (rythme = combien de fois plus souvent qu'une ambiance au rythme de base ; calculé d'après les vues)**",
           "", "| Ambiance | Vidéos 8 h | Vues (8 h + Shorts) | Rythme |", "|---|---|---|---|"]
 for f in main.FAMILIES:
     vids = [e["video_id"] for e in history + shorts if main.family_of(e.get("theme")) == f]
     total = sum(now["videos"].get(v, {}).get("views", 0) for v in vids)
-    lines.append(f"| {names[f]} | {counts[f]} | {total} | ×{w[f] / low:.1f} |")
+    lines.append(f"| {names.get(f, f)} | {counts[f]} | {total} | ×{w[f] / low:.1f} |")
 lines += ["", "Seuils du Programme Partenaire : 1 000 abonnés et 4 000 h de visionnage sur 12 mois "
           "(les heures ne sont visibles que dans YouTube Studio → Statistiques)."]
 print("\n".join(lines))
