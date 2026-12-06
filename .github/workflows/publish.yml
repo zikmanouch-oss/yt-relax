@@ -51,7 +51,7 @@ on:
       task:
         description: "Tâche"
         type: choice
-        options: [video, short, stats, report, branding, status, playlist_add, playlist_create, extra_backfill, noads, links, arabic, fixlang, check_shorts]
+        options: [video, short, stats, report, branding, status, playlist_add, playlist_create, extra_backfill, noads, links, arabic, fixlang, check_shorts, podcast]
         default: video
       queries:
         description: "branding : recherches séparées par ; — playlist_add : « VIDEO_ID PLAYLIST_ID »"
@@ -373,6 +373,56 @@ jobs:
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "❌ Short non publié ($(date -u +'%d/%m %H:%M') UTC)" \
             --body "Journal : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  podcast:
+    # Version audio d'une ambiance calculée pour Spotify for Creators (06/12/2026).
+    # Options : theme (baby_white, baby_womb, baby_shush, brown_noise, pink_noise, green_noise,
+    # white_noise, frequency), hours (vide = 10 h bébé / 8 h autres), beat = fréquence pour frequency.
+    # Le MP3 et sa fiche (titre + description) vont dans la release « podcast » du dépôt.
+    name: Épisode podcast ${{ inputs.theme }}
+    if: inputs.task == 'podcast'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Installer les outils
+        timeout-minutes: 25
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo mkdir -p /etc/apt/disabled-sources
+            for f in /etc/apt/sources.list.d/*; do
+              [ -e "$f" ] || continue
+              case "$(basename "$f")" in ubuntu.sources|ubuntu.list) ;; *) sudo mv "$f" /etc/apt/disabled-sources/ ;; esac
+            done
+            for i in 1 2 3; do
+              timeout 300 sudo apt-get -o Acquire::Retries=3 update -q && \
+              timeout 300 sudo apt-get install -y -q --no-install-recommends ffmpeg && break
+              sleep 15
+            done
+          fi
+          command -v ffmpeg >/dev/null || { echo "::error::ffmpeg introuvable"; exit 1; }
+          pip install -q -r requirements.txt
+      - name: Calculer et encoder l'épisode
+        run: |
+          ARGS="--theme ${{ inputs.theme }} --out out"
+          [ -n "${{ inputs.hours }}" ] && ARGS="$ARGS --hours ${{ inputs.hours }}"
+          [ -n "${{ inputs.beat }}" ] && ARGS="$ARGS --hz ${{ inputs.beat }}"
+          python -m scripts.podcast_audio $ARGS
+      - name: Déposer dans la release « podcast »
+        run: |
+          gh release view podcast --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create podcast --repo "$GITHUB_REPOSITORY" --title "Épisodes podcast (Spotify for Creators)" \
+              --notes "Fichiers audio à envoyer sur Spotify for Creators. Chaque MP3 a sa fiche .txt (titre + description)."
+          gh release upload podcast out/*.mp3 out/*.txt --repo "$GITHUB_REPOSITORY" --clobber
+          for f in out/*.mp3; do
+            echo "- $(basename "$f") ($(du -m "$f" | cut -f1) Mo) : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/podcast/$(basename "$f")" >> "$GITHUB_STEP_SUMMARY"
+          done
 
   check_shorts:
     name: Vérification des Shorts (image trop courte)
