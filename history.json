@@ -1042,5 +1042,36 @@
       315602
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2026-12-06T01:40:58+00:00",
+    "video_id": "PTBIJXsqswc",
+    "title": "528 Hz Soft Piano with Gentle Night Rain – 8 Hours for Deep Sleep (2026)",
+    "hours": 8.0,
+    "seed": 515380,
+    "theme": "frequency",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": 528.0,
+    "bed": "rain",
+    "theta": false,
+    "clip_ids": [
+      125513,
+      108595,
+      122873,
+      3899,
+      189189,
+      229388,
+      211826,
+      28236
+    ],
+    "sound_ids": [
+      796529,
+      521772,
+      664162,
+      767061,
+      369547
+    ]
   }
 ]
