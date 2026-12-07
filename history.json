@@ -1073,5 +1073,24 @@
       767061,
       369547
     ]
+  },
+  {
+    "date": "2026-12-07T00:37:26+00:00",
+    "video_id": "DLvhj_-Bvps",
+    "title": "Shush Sound for Babies – 10 Hours Black Screen to Calm Baby (2026)",
+    "hours": 10.0,
+    "seed": 602395,
+    "theme": "baby_shush",
+    "thunder": false,
+    "black": true,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      10339,
+      23832
+    ],
+    "sound_ids": []
   }
 ]
