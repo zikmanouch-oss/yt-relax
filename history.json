@@ -1092,5 +1092,30 @@
       23832
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2026-12-08T06:54:23+00:00",
+    "video_id": "Xf_oK44Q708",
+    "title": "432 Hz Piano with Theta Binaural Beats for Deep Sleep – 8 Hours (2026)",
+    "hours": 8.0,
+    "seed": 709996,
+    "theme": "frequency",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": 432.0,
+    "bed": null,
+    "theta": true,
+    "clip_ids": [
+      213425,
+      390738,
+      92858,
+      264488,
+      1072,
+      292822,
+      389441,
+      90998
+    ],
+    "sound_ids": []
   }
 ]
