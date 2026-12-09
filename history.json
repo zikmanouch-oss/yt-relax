@@ -1117,5 +1117,29 @@
       90998
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2026-12-09T04:33:00+00:00",
+    "video_id": "VHhei_M4pfQ",
+    "title": "Fan Sound for Babies – 10 Hours Black Screen White Noise (2026)",
+    "hours": 10.0,
+    "seed": 787916,
+    "theme": "baby_fan",
+    "thunder": false,
+    "black": true,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      50554,
+      32585
+    ],
+    "sound_ids": [
+      446319,
+      646644,
+      551325,
+      650743
+    ]
   }
 ]
