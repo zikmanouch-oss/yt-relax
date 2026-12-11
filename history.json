@@ -1172,5 +1172,30 @@
       620007,
       462916
     ]
+  },
+  {
+    "date": "2026-12-11T09:41:05+00:00",
+    "video_id": "mY-MRYqy0EY",
+    "title": "Soothing White Noise to Help Baby Sleep – 10 Hours, Calm Night Sky (2026)",
+    "hours": 10.0,
+    "seed": 980521,
+    "theme": "baby_white",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      234077,
+      201015,
+      285663,
+      49827,
+      119213,
+      50,
+      375594,
+      225587
+    ],
+    "sound_ids": []
   }
 ]
