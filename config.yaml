@@ -23,6 +23,9 @@ blocked_clips: []
 # 619058 « sitting on harbor » : utilisé dans la même vidéo, bloqué par prudence
 blocked_sounds: [698108, 619058]
 
+# Vidéos longues vers lesquelles aucun Short ne doit renvoyer (revendication Content ID)
+no_shorts_for: [G2vdBfBuoAk]
+
 # Équilibrage automatique (06/11) : chaque publication prend la famille (pluie / feu / océan)
 # qui a le MOINS de vidéos sur la chaîne (écrans noirs compris) ; pas de pluie tant que
 # feu et océan n'ont pas rattrapé. Dans une famille, ses variantes ci-dessous tournent.

@@ -186,7 +186,9 @@ def main() -> None:
     for sh in shorts:
         per_video[sh["for_video"]] = per_video.get(sh["for_video"], 0) + 1
     # écrans noirs exclus, sauf bébé (le Short montre un ciel de nuit et renvoie vers l'écran noir)
-    longs = [h for h in history if h.get("hours", 0) >= 1 and (not h.get("black") or h.get("theme") in BABY)]
+    skip = set(cfg.get("no_shorts_for") or [])  # ex. vidéo avec revendication Content ID
+    longs = [h for h in history if h.get("hours", 0) >= 1 and (not h.get("black") or h.get("theme") in BABY)
+             and h["video_id"] not in skip]
     freq = ("frequency", "binaural")
     if args.video:
         target = next(h for h in history if h["video_id"] == args.video)
