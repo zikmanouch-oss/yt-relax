@@ -1197,5 +1197,36 @@
       225587
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2026-12-12T10:09:24+00:00",
+    "video_id": "RjaF0g8OwR4",
+    "title": "Waterfall White Noise for Deep Sleep – 8 Hours (2026)",
+    "hours": 8.0,
+    "seed": 68079,
+    "theme": "waterfall",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      267109,
+      69786,
+      268030,
+      85373,
+      189692,
+      126442,
+      174860,
+      17763
+    ],
+    "sound_ids": [
+      574383,
+      442475,
+      803673,
+      623797,
+      693486
+    ]
   }
 ]
