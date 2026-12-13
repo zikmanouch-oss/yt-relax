@@ -9,7 +9,7 @@ run-name: >-
 
 on:
   schedule:
-    - cron: "17 18 * * *"   # tous les jours à 18:17 UTC : vidéo 8 h (depuis le 09/11 ; avant : lun/mer/ven)
+    - cron: "17 10 * * *"   # vidéo longue, 10:17 UTC (13/12 ; avant 18:17) : avec les 5–15 h de retard de GitHub, elle tombe en pleine journée du Pacifique au lieu de chevaucher minuit
     - cron: "41 16 * * *"   # tous les jours à 16:41 UTC : Short qui renvoie vers une vidéo 8 h
     - cron: "41 22 * * *"   # 2e Short du jour (depuis le 28/11)
     - cron: "41 2 * * *"    # 3e Short, un jour sur deux seulement (plafond max_per_day_alt ; sinon sauté)
@@ -262,6 +262,7 @@ jobs:
         run: |
           git config user.name "yt-relax-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ ! -f out/history_entry.json ]; then echo "::notice::Aucune vidéo publiée (plafond du jour) : rien à enregistrer."; exit 0; fi
           cp out/history_entry.json "$RUNNER_TEMP/entry.json"
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main

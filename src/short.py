@@ -179,9 +179,14 @@ def main() -> None:
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     history = json.loads((ROOT / "history.json").read_text(encoding="utf-8"))
     shorts = json.loads(SHORTS.read_text(encoding="utf-8")) if SHORTS.exists() else []
-    if not args.dry_run and _today_count(history + shorts) >= _cap(cfg):
-        print("::notice::Plafond quotidien de mises en ligne atteint : pas de Short aujourd'hui.")
-        return
+    if not args.dry_run:
+        # 13/12 : une place reste réservée à la vidéo longue du jour tant qu'elle n'est pas sortie
+        # (GitHub lance les tâches planifiées avec 5 à 15 h de retard : sans réserve, les Shorts
+        # remplissaient le plafond et la vidéo était refusée)
+        cap = _cap(cfg) - (0 if _today_count(history) else 1)
+        if _today_count(history + shorts) >= cap:
+            print("::notice::Plafond quotidien de mises en ligne atteint (place gardée pour la vidéo) : pas de Short.")
+            return
     per_video: dict[str, int] = {}
     for sh in shorts:
         per_video[sh["for_video"]] = per_video.get(sh["for_video"], 0) + 1

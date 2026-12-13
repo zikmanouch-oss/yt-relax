@@ -154,8 +154,11 @@ def main() -> None:
         shorts_file = ROOT / "shorts.json"   # les Shorts comptent aussi dans le plafond déclaré à Google
         shorts = json.loads(shorts_file.read_text(encoding="utf-8")) if shorts_file.exists() else []
         done = [h for h in history + shorts if datetime.fromisoformat(h["date"]).astimezone(pt).date() == today]
-        if len(done) >= int(cfg.get("max_per_day", 3)):
-            print(f"::notice::Déjà {len(done)} publications aujourd'hui (plafond {cfg.get('max_per_day', 3)}) : rien de publié.")
+        cap = int(cfg.get("max_per_day", 3))
+        if cfg.get("max_per_day_alt") and today.toordinal() % 2 == 0:
+            cap = int(cfg["max_per_day_alt"])   # même règle que les Shorts (src/short.py, _cap)
+        if len(done) >= cap:
+            print(f"::notice::Déjà {len(done)} publications aujourd'hui (plafond {cap}) : rien de publié.")
             return
     variant = pick_variant(cfg, history, all_shorts)
     if args.theme:
