@@ -1253,5 +1253,36 @@
       227185
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2026-12-15T08:26:28+00:00",
+    "video_id": "nwdMFhG8bIc",
+    "title": "Crackling Fireplace for Deep Sleep & Relaxation – 8 Hours (2026)",
+    "hours": 8.0,
+    "seed": 320600,
+    "theme": "fireplace",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      322806,
+      44699,
+      133862,
+      89377,
+      176147,
+      239515,
+      7069,
+      240502
+    ],
+    "sound_ids": [
+      843101,
+      533428,
+      462915,
+      734248,
+      662891
+    ]
   }
 ]
