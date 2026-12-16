@@ -9860,13 +9860,18 @@
   "views": 6734
  },
  "2026-12-16": {
-  "count": 113,
+  "count": 116,
   "subs": 39,
   "videos": {
    "-7ThwrvYOAs": {
     "comments": 0,
     "likes": 1,
     "views": 62
+   },
+   "-RR7xkKcE5o": {
+    "comments": 0,
+    "likes": 0,
+    "views": 1
    },
    "-szMb_roUyM": {
     "comments": 0,
@@ -9891,17 +9896,22 @@
    "0OX9JTpTfWE": {
     "comments": 1,
     "likes": 5,
-    "views": 73
+    "views": 74
    },
    "1gf1mBtVnw4": {
     "comments": 0,
     "likes": 0,
-    "views": 52
+    "views": 53
    },
    "1mIA5IHT6Ig": {
     "comments": 0,
     "likes": 0,
     "views": 4
+   },
+   "1uR1Fio2wUc": {
+    "comments": 0,
+    "likes": 0,
+    "views": 13
    },
    "201UO4JH2uo": {
     "comments": 0,
@@ -9936,12 +9946,17 @@
    "5B2PUcObH3Q": {
     "comments": 0,
     "likes": 0,
-    "views": 65
+    "views": 66
+   },
+   "5YBB-foeaQI": {
+    "comments": 0,
+    "likes": 0,
+    "views": 53
    },
    "5lpoAHPT_RE": {
     "comments": 0,
     "likes": 0,
-    "views": 15
+    "views": 14
    },
    "6Dfjn2GMX88": {
     "comments": 3,
@@ -9981,7 +9996,7 @@
    "9lC6i-qbwHw": {
     "comments": 1,
     "likes": 3,
-    "views": 103
+    "views": 104
    },
    "9z9sfMNW9ho": {
     "comments": 0,
@@ -10016,7 +10031,7 @@
    "CA8zKc0ex-E": {
     "comments": 0,
     "likes": 0,
-    "views": 78
+    "views": 71
    },
    "Ca5F6cDlwSY": {
     "comments": 0,
@@ -10106,7 +10121,7 @@
    "P00JoiWZe_Q": {
     "comments": 0,
     "likes": 0,
-    "views": 53
+    "views": 54
    },
    "P1JTuPTry2g": {
     "comments": 0,
@@ -10141,7 +10156,7 @@
    "RjaF0g8OwR4": {
     "comments": 0,
     "likes": 1,
-    "views": 28
+    "views": 29
    },
    "S7kkv2tYrOQ": {
     "comments": 0,
@@ -10221,7 +10236,7 @@
    "YFfINa3PeD8": {
     "comments": 0,
     "likes": 1,
-    "views": 29
+    "views": 32
    },
    "YOllTO-yiJk": {
     "comments": 0,
@@ -10311,7 +10326,7 @@
    "mY-MRYqy0EY": {
     "comments": 0,
     "likes": 0,
-    "views": 36
+    "views": 37
    },
    "nIFoeBWOPog": {
     "comments": 0,
@@ -10331,7 +10346,7 @@
    "nwdMFhG8bIc": {
     "comments": 0,
     "likes": 0,
-    "views": 5
+    "views": 10
    },
    "o75JOJC1_mY": {
     "comments": 0,
@@ -10401,7 +10416,7 @@
    "y6OYxiRHvuQ": {
     "comments": 0,
     "likes": 1,
-    "views": 54
+    "views": 57
    },
    "yBjoh3gn7bc": {
     "comments": 0,
@@ -10429,6 +10444,6 @@
     "views": 69
    }
   },
-  "views": 6825
+  "views": 6976
  }
 }
