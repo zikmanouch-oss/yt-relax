@@ -169,6 +169,19 @@ def _cap(cfg: dict) -> int:
     return int(cfg.get("max_per_day", 3))
 
 
+def _sounds(tcfg: dict, assets: Path, rng: random.Random, fallback: bool = True) -> list:
+    """Essaie chaque requête Freesound du thème, puis le son de repli (18/12 : « rain on roof » = 0 son)."""
+    queries = rng.sample(tcfg["sound"], len(tcfg["sound"]))
+    if fallback:
+        queries.append(tcfg.get("fallback_sound", "rain"))
+    sounds = []
+    for q in queries:
+        sounds += sources.freesound_sounds(q, 4 - len(sounds), assets, rng, avoid={x["id"] for x in sounds})
+        if len(sounds) >= 2:
+            break
+    return sounds
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--video", default=None)
@@ -235,7 +248,7 @@ def main() -> None:
     if tcfg.get("mode") == "baby" and tcfg["kind"] != "fan":
         baby.render(SECONDS, audio, seed, tcfg["kind"], fade_in=2)
     elif tcfg.get("mode") == "baby":
-        sounds = sources.freesound_sounds(rng.choice(tcfg["sound"]), 4, assets, rng)
+        sounds = _sounds(tcfg, assets, rng, fallback=False)
         raw = str(out / "short_fan_raw.m4a")
         soundscape.mix([s["path"] for s in sounds], [], SECONDS, raw, seed, steady=True)
         baby.safety_pass(raw, audio, SECONDS, fade_in=2)
@@ -244,7 +257,7 @@ def main() -> None:
     elif tcfg.get("mode") == "tonal":
         tonal.render(SECONDS, audio, seed, f0=float(hz or 432), beat=float(tcfg.get("binaural_beat", 6)))
     else:
-        sounds = sources.freesound_sounds(rng.choice(tcfg["sound"]), 4, assets, rng)
+        sounds = _sounds(tcfg, assets, rng)
         soundscape.mix([s["path"] for s in sounds], [], SECONDS, audio, seed,
                        beat=target.get("beat"), carrier=float(tcfg.get("carrier_hz", 200)),
                        bed_gain=float(tcfg.get("bed_gain", 1.0)))
