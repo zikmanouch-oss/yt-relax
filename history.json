@@ -1365,5 +1365,36 @@
       650743,
       478643
     ]
+  },
+  {
+    "date": "2026-12-19T16:18:09+00:00",
+    "video_id": "TuDbdTaDPvU",
+    "title": "Cozy Fireplace Ambience – 8 Hours of Crackling Fire for Sleep (2026)",
+    "hours": 8.0,
+    "seed": 694194,
+    "theme": "fireplace",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      51650,
+      206887,
+      211498,
+      190776,
+      248202,
+      133861,
+      236567,
+      110257
+    ],
+    "sound_ids": [
+      462916,
+      809834,
+      484338,
+      501417,
+      767107
+    ]
   }
 ]
