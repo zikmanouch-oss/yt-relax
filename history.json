@@ -1396,5 +1396,36 @@
       501417,
       767107
     ]
+  },
+  {
+    "date": "2026-12-20T16:21:02+00:00",
+    "video_id": "j65Irm1g56c",
+    "title": "Ocean Waves Sounds for Sleeping – 8 Hours of Gentle Sea Waves (2026)",
+    "hours": 8.0,
+    "seed": 781404,
+    "theme": "ocean",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      348904,
+      22183,
+      304019,
+      388064,
+      134822,
+      135658,
+      217115,
+      215484
+    ],
+    "sound_ids": [
+      570956,
+      548205,
+      648496,
+      813228,
+      842779
+    ]
   }
 ]
