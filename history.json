@@ -1427,5 +1427,36 @@
       813228,
       842779
     ]
+  },
+  {
+    "date": "2026-12-21T20:25:01+00:00",
+    "video_id": "yGkDxo7_2Z4",
+    "title": "Waterfall Sounds for Sleeping – 8 Hours of Relaxing Waterfall (2026)",
+    "hours": 8.0,
+    "seed": 882712,
+    "theme": "waterfall",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "clip_ids": [
+      82981,
+      358693,
+      170111,
+      137710,
+      29312,
+      356398,
+      132204,
+      119042
+    ],
+    "sound_ids": [
+      400404,
+      828405,
+      635965,
+      571100,
+      376202
+    ]
   }
 ]
