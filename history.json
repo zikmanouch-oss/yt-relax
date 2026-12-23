@@ -1483,5 +1483,40 @@
       169951
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2026-12-23T11:24:56+00:00",
+    "video_id": "lW9llcb0fzk",
+    "title": "Snowstorm Outside, Warm Fire Inside | 8 Hours for Deep Sleep",
+    "hours": 8.0,
+    "seed": 20606,
+    "theme": "snowfire",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "timer": null,
+    "clip_ids": [
+      107431,
+      234515,
+      239514,
+      322806,
+      28929,
+      43127,
+      133860,
+      8624
+    ],
+    "sound_ids": [
+      623368,
+      638299,
+      729396,
+      145774,
+      588401,
+      852822,
+      573199,
+      573194
+    ]
   }
 ]
