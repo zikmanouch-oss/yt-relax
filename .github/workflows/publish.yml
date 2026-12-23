@@ -280,6 +280,23 @@ jobs:
             out/metadata.json
           retention-days: 3
 
+      - name: Aperçu léger dans la branche « apercu » (planche d'images, miniature, 40 s de son)
+        if: steps.mode.outputs.mode == 'test'
+        continue-on-error: true
+        run: |
+          N="${{ inputs.theme || 'auto' }}${{ inputs.black && '_black' || '' }}"; T="$RUNNER_TEMP/ap"; mkdir -p "$T"
+          ffmpeg -v error -y -i out/extrait.mp4 -vf "fps=1/13,scale=480:-1,tile=3x3" -frames:v 1 "$T/$N.jpg"
+          cp out/thumb.jpg "$T/${N}_thumb.jpg"; cp out/metadata.json "$T/$N.json"
+          ffmpeg -v error -y -ss 40 -i out/extrait.mp4 -t 40 -vn -c:a aac -b:a 96k "$T/$N.m4a"
+          git config user.name "yt-relax-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin apercu && git checkout -q -f -B apercu FETCH_HEAD || git checkout -q -f -B apercu
+            mkdir -p apercu && cp "$T"/* apercu/ && git add -f apercu
+            git commit -qm "Aperçu du test $N" && git push -q origin apercu && break
+            sleep $((i * 4))
+          done
+
       - name: Enregistrer l'historique
         if: steps.mode.outputs.mode == 'publish'
         run: |
