@@ -343,7 +343,10 @@ def main() -> None:
     this = {"theme": theme, "thunder": thunder, "black": black, "beat": beat, "hz": hz, "bed": bed, "theta": theta,
             "timer": variant.get("timer"), "hours": hours}
     same = sum(1 for h in history if titles.key_of(h) == titles.key_of(this))
-    meta.update(titles.pick(this, {h["title"] for h in history}, same))
+    renamed = ROOT / "stats" / "refresh.json"      # anciennes vidéos renommées le 23/12
+    used = {h["title"] for h in history} | ({v["new"] for v in json.loads(renamed.read_text(encoding="utf-8")).values()
+                                             if v.get("new")} if renamed.exists() else set())
+    meta.update(titles.pick(this, used, same))
     playlist_for_theme = tcfg["playlist"] if "playlist" in tcfg else cfg.get("playlist_id")
     meta["description"] = metadata.add_links(meta["description"], theme, playlist_for_theme)
     meta["localizations"] = {"ar": metadata.arabic(theme, thunder, hours, black, playlist_for_theme, beat=beat, hz=hz,

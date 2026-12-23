@@ -49,6 +49,28 @@ def frames(clip_ids: list) -> list[str]:
     return out
 
 
+def own_frames(vid: str) -> list[str]:
+    """Premières vidéos (clips non notés) : images que YouTube a tirées de la vidéo elle-même."""
+    from PIL import Image
+    out = []
+    for name in ("maxres1", "maxres2", "maxres3", "hq720_1", "sd1", "sd2", "sd3"):
+        r = requests.get(f"https://i.ytimg.com/vi/{vid}/{name}.jpg", timeout=30)
+        if r.status_code != 200:
+            continue
+        img = Image.open(io.BytesIO(r.content)).convert("RGB")
+        if img.width < 640:
+            continue
+        if img.width * 9 != img.height * 16:      # sd = 4:3 avec bandes noires
+            h = img.width * 9 // 16
+            img = img.crop((0, (img.height - h) // 2, img.width, (img.height + h) // 2))
+        p = str(TMP / f"own_{vid}_{name}.png")
+        img.save(p)
+        out.append(p)
+        if name == "maxres3":
+            break
+    return out
+
+
 yt = _client()
 history = json.loads((ROOT / "history.json").read_text(encoding="utf-8"))
 log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
@@ -61,27 +83,31 @@ for h in history:
     n = rank[key]
     rank[key] += 1
     # déjà fait, témoin, aperçu de 3 min, ou publié avec le nouveau modèle (titre sans année)
-    if vid in KEEP or vid in log or h.get("hours", 0) < 1 or "(20" not in h["title"] or done >= limit:
+    if vid in KEEP or log.get(vid, {}).get("thumb") or h.get("hours", 0) < 1 or "(20" not in h["title"] or done >= limit:
         continue
     new = titles.pick(h, used, n)
+    before = log.get(vid)       # titre déjà changé, miniature manquante : on ne refait que la miniature
+    if before and before.get("new"):
+        new["title"] = before["new"]
     item = yt.videos().list(part="snippet", id=vid).execute().get("items", [])
     if not item:
         print("introuvable :", vid)
         continue
     sn = item[0]["snippet"]
-    entry = {"date": date.today().isoformat(), "old": sn["title"], "new": None, "thumb": False,
+    entry = before or {"date": date.today().isoformat(), "old": sn["title"], "new": None, "thumb": False,
              "views_before": views.get(vid, {}).get("views", 0)}
     body = {k: sn[k] for k in ("description", "categoryId", "tags", "defaultLanguage", "defaultAudioLanguage") if k in sn}
     body["title"] = new["title"]
     if body.get("defaultAudioLanguage") == "zxx":     # l'API refuse toute modification avec cette valeur
         body["defaultAudioLanguage"] = "en"
     try:
-        yt.videos().update(part="snippet", body={"id": vid, "snippet": body}).execute()
+        if sn["title"] != new["title"]:
+            yt.videos().update(part="snippet", body={"id": vid, "snippet": body}).execute()
         entry["new"] = new["title"]
         used.add(new["title"])
     except HttpError as e:
         print("  titre refusé :", vid, e.reason)
-    shots = frames(h.get("clip_ids") or [])
+    shots = frames(h.get("clip_ids") or []) or ([] if h.get("black") else own_frames(vid))
     if shots:
         thumb = str(TMP / f"{vid}.jpg")
         visual.thumbnail(max(shots, key=visual.frame_score), new["thumb_line1"], new["thumb_line2"], thumb,
