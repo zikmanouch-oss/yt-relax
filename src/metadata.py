@@ -13,6 +13,8 @@ from __future__ import annotations
 import datetime as _dt
 import random
 
+from . import styles
+
 # {h} = durée en heures, {t} = « & Distant Thunder » si orage, {y} = année.
 TITLES = {
     "window": [
@@ -623,7 +625,10 @@ def _build_baby(kind: str, hours: float, seed: int, clips: list[dict], sounds: l
 def build(theme: str, thunder: bool, hours: float, seed: int,
           clips: list[dict], sounds: list[dict], video_source: str = "Pixabay (pixabay.com)",
           year: int | None = None, black: bool = False, beat: float | None = None,
-          hz: float | None = None, bed: str | None = None, theta: bool = False) -> dict:
+          hz: float | None = None, bed: str | None = None, theta: bool = False,
+          timer: tuple | None = None, blocks: list | None = None) -> dict:
+    if theme in styles.NEW:
+        return styles.build(theme, hours, _names(clips), _names(sounds), chapters(hours), timer, black, blocks, _ts)
     if theme in NOISE:
         y = year or _dt.datetime.now(_dt.timezone.utc).year
         return _build_noise(NOISE[theme], hours, seed, clips, video_source, y, black)
@@ -686,7 +691,9 @@ def _build(theme: str, thunder: bool, hours: float, seed: int,
 
 CHANNEL_URL = "https://www.youtube.com/@CalmHavenSounds-z4p"
 SUBSCRIBE_ANCHOR = "🔔 Subscribe to Calm Haven Sounds for new rain, fireplace, ocean and nature soundscapes every week."
-PLAYLIST_LABEL = {"fireplace": "More fireplace sounds", "ocean": "More ocean sounds",
+PLAYLIST_LABEL = {"blizzard": "More winter storm sounds", "snowfire": "More winter storm sounds",
+                  "study_rain": "More study timers", "study_noise": "More study timers",
+                  "fireplace": "More fireplace sounds", "ocean": "More ocean sounds",
                   "waterfall": "More waterfall sounds", "binaural": "More binaural beats sessions",
                   "frequency": "More calming frequency music",
                   **{t: "More brown, pink, green & white noise" for t in
@@ -881,6 +888,11 @@ def arabic(theme: str, thunder: bool, hours: float, black: bool, playlist_id: st
            bed: str | None = None, theta: bool = False) -> dict:
     y = year or _dt.datetime.now(_dt.timezone.utc).year
     hh = _ar_hours(hours)
+    if theme in styles.NEW:
+        links = [f"👉 اشترك: {CHANNEL_URL}?sub_confirmation=1"]
+        if playlist_id:
+            links.append(f"📂 المزيد: https://www.youtube.com/playlist?list={playlist_id}")
+        return styles.arabic(theme, hh, "\n".join(links), black)
     if theme in BABY:
         kind = BABY[theme]
         name = AR_BABY[kind]

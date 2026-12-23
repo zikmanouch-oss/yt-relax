@@ -126,7 +126,7 @@ TONE_LEVEL = 0.07        # niveau des battements binauraux (le fond nature passe
 
 def mix(bed_paths: list[str], thunder_paths: list[str], seconds: int, out_path: str, seed: int,
         beat: float | None = None, carrier: float = 200.0, bed_gain: float = 1.0,
-        steady: bool = False) -> None:
+        steady: bool = False, thunder_at: list[float] | None = None) -> None:
     """Si « beat » est donné : ajoute un battement binaural (Hz) sur le fond sonore réel.
     steady=True (sons pour bébé) : volume presque constant (variations ≤ ±1 dB environ)."""
     rng = random.Random(seed)
@@ -142,6 +142,9 @@ def mix(bed_paths: list[str], thunder_paths: list[str], seconds: int, out_path: 
     total = seconds * SR
     voices = [_bed_events(total, beds, rng, phase=0.0), _bed_events(total, beds, rng, phase=1.0)]
     thunder_ev = _thunder_events(total, thunders, rng)
+    if thunder_at and thunders:      # Shorts : tonnerre placé, sinon il tomberait presque toujours hors des 30 s
+        thunder_ev = [Event(int(s * SR), min(len(t), 20 * SR), i, 0, SR // 2, gain=0.8)
+                      for i, (s, t) in enumerate(zip(thunder_at, thunders))]
     lo = 0.85 if steady else 0.45
     env_a = _envelope(total, rng, lo, 1.0)
     env_b = _envelope(total, rng, lo, 1.0)

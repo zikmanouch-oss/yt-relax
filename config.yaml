@@ -31,9 +31,26 @@ no_shorts_for: [G2vdBfBuoAk]
 # feu et océan n'ont pas rattrapé. Dans une famille, ses variantes ci-dessous tournent.
 # Poids par famille. Depuis le 14/11 le poids est AUTOMATIQUE (vues réelles, stats/daily.json) :
 # de 1 (famille la moins regardée) à 3 (la plus regardée). Les valeurs ci-dessous sont des planchers.
-family_weight: { binaural: 2 }
+# 23/12 : coefficients revus d'après le marché (vues des vidéos longues de décembre, top 20 par recherche) et les
+# résultats de la chaîne : hiver et pluie en tête, étude en test, bruits / océan / chute d'eau réduits.
+family_weight: { winter: 2.5, rain: 2.2, study: 1.3, binaural: 1.3, fireplace: 1.1, baby: 0.7, noise: 0.5, ocean: 0.5, waterfall: 0.5 }
+balance_window: 21                     # équilibrage calculé sur les 21 dernières vidéos longues
+short_weight: { winter: 1.3, rain: 1.2 }   # Shorts : coup de pouce saison + pluie (les 2 meilleurs Shorts)
+season: { winter: [11, 12, 1, 2] }     # l'hiver ne sort que de novembre à février
 
 variants:
+  # nouveaux styles (23/12/2026), voir src/styles.py
+  - { theme: snowfire,    thunder: false }
+  - { theme: blizzard,    thunder: false }
+  - { theme: blizzard,    thunder: false, black: true }
+  - { theme: snowfire,    thunder: false, black: true }
+  - { theme: storm,       thunder: true }
+  - { theme: storm,       thunder: true, black: true }
+  - { theme: study_rain,  thunder: false, timer: "25/5x4" }
+  - { theme: study_noise, thunder: false, timer: "50/10x3" }
+  - { theme: study_rain,  thunder: false, timer: "50/10x3" }
+  - { theme: study_noise, thunder: false, timer: "25/5x4" }
+  - { theme: lake,        thunder: false }
   - { theme: ocean,     thunder: false }
   - { theme: fireplace, thunder: false }
   - { theme: roof,      thunder: true }
@@ -71,6 +88,33 @@ variants:
   - { theme: baby_fan,   thunder: false }
 
 themes:
+  storm:                  # pluie forte + tonnerre lointain (playlist pluie)
+    video: ["heavy rain", "rain storm", "thunderstorm rain", "rain night"]
+    sound: ["heavy rain", "rain storm", "downpour", "hard rain"]
+    fallback_sound: "rain"
+  blizzard:
+    video: ["snow storm", "blizzard", "heavy snowfall", "snowfall forest", "snowing night"]
+    sound: ["blizzard wind", "howling wind", "winter wind", "strong wind"]
+    fallback_sound: "wind"
+    playlist: "PLfMFaUqkDalY"
+  snowfire:               # feu au premier plan, vent de tempête derrière
+    video: ["fireplace", "fireplace fire", "burning logs fireplace"]
+    sound: ["fireplace crackling", "fire crackling", "crackling fire"]
+    fallback_sound: "fireplace"
+    layer: { sound: ["howling wind", "blizzard wind", "winter wind", "strong wind", "wind"], level: 0.45 }
+    playlist: "PLfMFaUqkDalY"
+  study_rain:             # minuteur d'étude incrusté (src/timer.py) ; durée = nombre de tours
+    video: ["raindrops window", "rain window", "rain drops glass"]
+    sound: ["rain window", "gentle rain", "rain on glass"]
+    fallback_sound: "rain"
+    no_extra: true
+    playlist: "PLW2cepRo-VVs"
+  study_noise:
+    mode: noise
+    color: brown
+    video: ["fog forest", "clouds timelapse", "calm lake fog", "mountain fog"]
+    no_extra: true
+    playlist: "PLW2cepRo-VVs"
   window:
     video: ["raindrops window", "rain drops glass", "rain window"]
     sound: ["rain window", "rain on glass"]

@@ -29,7 +29,7 @@ on:
         type: string
         default: ""
       theme:
-        description: "Forcer une ambiance (vide = rotation) : window, forest, lake, roof, fireplace, ocean, waterfall, binaural, frequency, brown_noise, pink_noise, green_noise, white_noise, baby_white, baby_womb, baby_shush, baby_fan"
+        description: "Forcer une ambiance (vide = rotation) : window, forest, lake, roof, fireplace, ocean, waterfall, binaural, frequency, brown_noise, pink_noise, green_noise, white_noise, baby_white, baby_womb, baby_shush, baby_fan, storm, blizzard, snowfire, study_rain, study_noise"
         type: string
         default: ""
       thunder:
@@ -51,7 +51,7 @@ on:
       task:
         description: "Tâche"
         type: choice
-        options: [video, short, stats, report, branding, status, playlist_add, playlist_create, extra_backfill, noads, links, arabic, fixlang, check_shorts, podcast]
+        options: [video, short, stats, report, branding, status, playlist_add, playlist_create, extra_backfill, noads, links, arabic, fixlang, check_shorts, podcast, refresh]
         default: video
       queries:
         description: "branding : recherches séparées par ; — playlist_add : « VIDEO_ID PLAYLIST_ID »"
@@ -87,7 +87,7 @@ jobs:
 
   status:
     name: Tâche ${{ inputs.task }}
-    if: inputs.task == 'status' || inputs.task == 'playlist_add' || inputs.task == 'noads' || inputs.task == 'links' || inputs.task == 'arabic' || inputs.task == 'fixlang' || inputs.task == 'playlist_create' || inputs.task == 'extra_backfill'
+    if: inputs.task == 'status' || inputs.task == 'playlist_add' || inputs.task == 'noads' || inputs.task == 'links' || inputs.task == 'arabic' || inputs.task == 'fixlang' || inputs.task == 'playlist_create' || inputs.task == 'extra_backfill' || inputs.task == 'refresh'
     runs-on: ubuntu-latest
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -129,6 +129,27 @@ jobs:
       - name: Ajouter une vidéo à une playlist
         if: inputs.task == 'playlist_add'
         run: python scripts/playlist_add.py ${{ inputs.queries }}
+      - name: Rajeunir les anciennes vidéos (titres uniques + nouvelles miniatures)
+        if: inputs.task == 'refresh'
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          N: ${{ inputs.queries }}
+        run: |
+          pip install -q requests Pillow numpy
+          python scripts/refresh_old.py $N
+      - name: Noter les changements
+        if: always() && inputs.task == 'refresh'
+        run: |
+          git config user.name "yt-relax-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp stats/refresh.json "$RUNNER_TEMP/refresh.json" || exit 0
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp "$RUNNER_TEMP/refresh.json" stats/refresh.json && git add stats/refresh.json
+            git diff --cached --quiet && break
+            git commit -qm "Anciennes vidéos : titres uniques et nouvelles miniatures" && git push -q origin HEAD:main && break
+            sleep $((i * 5))
+          done
       - name: État de la chaîne (lecture seule)
         run: python scripts/channel_status.py
 
@@ -234,6 +255,8 @@ jobs:
           # frequency : déclinaisons passées dans « queries » (ex. « rain », « ocean », « theta »)
           case "${{ inputs.queries }}" in *rain*) ARGS="$ARGS --bed rain";; *ocean*) ARGS="$ARGS --bed ocean";; esac
           case "${{ inputs.queries }}" in *theta*) ARGS="$ARGS --theta";; esac
+          # study_* : minuteur dans « queries » (ex. « timer=50/10x3 »)
+          case "${{ inputs.queries }}" in timer=*) T="${{ inputs.queries }}"; ARGS="$ARGS --timer ${T#timer=}";; esac
           python -m src.main $ARGS
 
       - name: Extrait léger (2 min autour du raccord de boucle)

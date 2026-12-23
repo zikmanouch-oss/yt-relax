@@ -1,4 +1,4 @@
-"""Short YouTube (40 s, vertical) qui renvoie vers une vidéo de 8 h.
+"""Short YouTube (30 s, vertical) qui renvoie vers une vidéo de 8 h.
 
 Usage :
     python -m src.short                 # prend la dernière vidéo 8 h sans Short
@@ -23,19 +23,31 @@ from pathlib import Path
 import yaml
 from PIL import Image, ImageDraw
 
+import numpy as np
+
 from . import baby, footage, noise, soundscape, sources, tonal
+from .main import FAMILIES, family_of
 from .visual import _font
 
 ROOT = Path(__file__).resolve().parent.parent
 metadata_noise = ("brown_noise", "pink_noise", "green_noise", "white_noise")
 SHORTS = ROOT / "shorts.json"
-SECONDS = 40
+SECONDS = 30      # 23/12 : 40 → 30 s (plus de Shorts regardés jusqu'au bout)
+RAW = SECONDS + 50   # son calculé plus long : on garde le meilleur passage (voir _punch)
 W, H = 1080, 1920
 
 # Plusieurs titres par ambiance : le Short prend le premier titre pas encore utilisé
 # (deux Shorts au titre identique se font concurrence : constaté le 12/11).
 TITLES = {
-    "window": ["Rain on the Window to Fall Asleep Fast 🌧️ #shorts", "Raindrops on Glass: 40 Seconds of Calm 🌧️ #shorts",
+    "storm": ["Heavy Rain & Thunder to Fall Asleep ⛈️ #shorts", "Listen to This Storm With Your Eyes Closed ⛈️ #shorts",
+              "Night Storm, Warm Bed ⛈️ #shorts"],
+    "blizzard": ["Howling Blizzard, Warm Bed ❄️ #shorts", "This Winter Wind Will Put You to Sleep ❄️ #shorts",
+                 "Snowed In Tonight ❄️ #shorts"],
+    "snowfire": ["Snowstorm Outside, Fire Inside 🔥❄️ #shorts", "The Coziest Winter Sound 🔥❄️ #shorts",
+                 "Crackling Fire & Howling Wind 🔥❄️ #shorts"],
+    "study_rain": ["Can't Focus? Study With This Rain Timer 📚 #shorts", "Pomodoro With Rain: Start Now 📚 #shorts"],
+    "study_noise": ["Brown Noise + Focus Timer 📚 #shorts", "Can't Focus? Try Brown Noise 📚 #shorts"],
+    "window": ["Rain on the Window to Fall Asleep Fast 🌧️ #shorts", "Raindrops on Glass: 30 Seconds of Calm 🌧️ #shorts",
                "Cozy Rain on the Window for Sleep 🌧️ #shorts"],
     "forest": ["Forest Rain Sounds for Deep Sleep 🌧️ #shorts", "Rain in the Forest to Relax Your Mind 🌧️ #shorts",
                "Rain on Leaves: Instant Calm 🌧️ #shorts"],
@@ -64,6 +76,11 @@ TITLES = {
 }
 BABY = ("baby_white", "baby_womb", "baby_shush", "baby_fan")
 AR_TITLES = {
+    "storm": "مطر غزير ورعد للنوم العميق ⛈️ #shorts",
+    "blizzard": "صوت العاصفة الثلجية للنوم ❄️ #shorts",
+    "snowfire": "مدفأة دافئة وعاصفة ثلجية في الخارج 🔥❄️ #shorts",
+    "study_rain": "مؤقت للدراسة مع صوت المطر 📚 #shorts",
+    "study_noise": "مؤقت للدراسة مع الضوضاء البنية 📚 #shorts",
     "window": "صوت المطر على النافذة للنوم بسرعة 🌧️ #shorts",
     "forest": "صوت المطر في الغابة للنوم العميق 🌧️ #shorts",
     "lake": "صوت المطر على البحيرة للنوم 🌧️ #shorts",
@@ -82,18 +99,115 @@ AR_TITLES = {
     "baby_shush": "صوت «شش» لتهدئة الرضيع 👶 #shorts",
     "baby_fan": "صوت المروحة لمساعدة الرضع على النوم 👶 #shorts",
 }
-LINE1 = {"window": "RAIN ON THE WINDOW", "forest": "FOREST RAIN", "lake": "RAIN ON THE LAKE",
+LINE1 = {"storm": "HEAVY RAIN & THUNDER", "blizzard": "WINTER BLIZZARD", "snowfire": "FIRE & SNOWSTORM",
+         "study_rain": "STUDY WITH RAIN", "study_noise": "BROWN NOISE FOCUS",
+         "window": "RAIN ON THE WINDOW", "forest": "FOREST RAIN", "lake": "RAIN ON THE LAKE",
          "roof": "RAIN ON THE ROOF", "fireplace": "COZY FIREPLACE", "ocean": "OCEAN WAVES",
          "waterfall": "WATERFALL", "binaural": "ALPHA WAVES 10 HZ", "frequency": "{hz} HZ CALM MUSIC",
          "brown_noise": "BROWN NOISE", "pink_noise": "PINK NOISE", "green_noise": "GREEN NOISE",
          "white_noise": "WHITE NOISE", "baby_white": "WHITE NOISE FOR BABIES", "baby_womb": "WOMB & HEARTBEAT",
          "baby_shush": "GENTLE SHUSHING", "baby_fan": "FAN SOUND FOR BABIES"}
-HASHTAGS = {"fireplace": "#fireplace #sleepsounds", "ocean": "#oceanwaves #sleepsounds",
+HASHTAGS = {"storm": "#heavyrain #thunderstorm", "blizzard": "#blizzard #wintersounds",
+            "snowfire": "#fireplace #cozywinter", "study_rain": "#pomodoro #studywithme",
+            "study_noise": "#brownnoise #studywithme",
+            "fireplace": "#fireplace #sleepsounds", "ocean": "#oceanwaves #sleepsounds",
             "waterfall": "#waterfallsounds #sleepsounds", "binaural": "#binauralbeats #stressrelief",
             "frequency": "#{hz}hz #relaxingmusic", "brown_noise": "#brownnoise #sleepsounds",
             "pink_noise": "#pinknoise #sleepsounds", "green_noise": "#greennoise #sleepsounds",
             "white_noise": "#whitenoise #sleepsounds",
             **{t: "#babysleep #whitenoise" for t in ("baby_white", "baby_womb", "baby_shush", "baby_fan")}}
+
+
+# Accroche affichée en grand pendant les 3,5 premières secondes (76 % des gens balayaient aussitôt)
+HOOKS = {
+    "rain": ["Can't sleep?\nListen.", "Close your eyes\nfor 30 seconds", "Hear that?\nThat's your sleep."],
+    "winter": ["Freezing outside.\nWarm in here.", "Imagine being\nsnowed in tonight"],
+    "fireplace": ["Long day?\nSit by the fire.", "Put your phone down.\nJust listen."],
+    "binaural": ["Racing thoughts?\nBreathe with this.", "Breathe in…\nand let go"],
+    "ocean": ["Breathe\nwith the waves", "Imagine sleeping\nhere tonight"],
+    "waterfall": ["Noisy night?\nTry this.", "Imagine waking up\nto this sound"],
+    "noise": ["Too much noise?\nTry this one.", "Brain won't\nswitch off?"],
+    "baby": ["Baby won't settle?\nTry this sound."],
+    "study": ["Can't focus?\nStart now.", "One more hour\nof study?"],
+}
+
+
+def _hook(theme: str, k: int, path: str) -> None:
+    pool = HOOKS[family_of(theme)]
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    lines, size = pool[k % len(pool)].split("\n"), 118
+    while max(d.textlength(t, font=_font(size)) for t in lines) > W - 110:
+        size -= 4
+    y = 700
+    for t in lines:
+        f = _font(size)
+        d.text(((W - d.textlength(t, font=f)) / 2, y), t, font=f, fill=(255, 255, 255, 255),
+               stroke_width=7, stroke_fill=(0, 0, 0, 200))
+        y += int(size * 1.25)
+    img.save(path)
+
+
+def _motion(clip: str) -> float:
+    """Mouvement × lumière : le clip le plus vivant passe en premier."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-t", "6", "-i", clip, "-vf", "fps=2,scale=96:54,format=gray",
+                          "-f", "rawvideo", "-"], check=True, capture_output=True).stdout
+    a = np.frombuffer(raw, np.uint8)
+    a = a[:len(a) // 5184 * 5184].reshape(-1, 5184).astype(np.float32)
+    if len(a) < 2:
+        return 0.0
+    return float(np.abs(np.diff(a, axis=0)).mean()) + 0.08 * min(110.0, float(a.mean()))
+
+
+def _punch(raw: str, dest: str, quiet: bool, musical: bool) -> None:
+    """Le son démarre plein, dès la 1re image.
+
+    Défaut trouvé le 23/12 : les fondus d'entrée des vidéos de 8 h (5 à 8 s) étaient gardés dans les Shorts,
+    qui commençaient donc presque en silence."""
+    lo, hi = 32, RAW - SECONDS - 2
+    start = float(lo)
+    if musical:      # on démarre juste avant une note bien marquée
+        a = soundscape.decode(raw, RAW).mean(axis=1)
+        n = soundscape.SR // 20
+        e = np.sqrt((a[:len(a) // n * n].reshape(-1, n) ** 2).mean(axis=1))
+        rise = np.diff(e)[lo * 20:hi * 20]
+        start = lo + int(np.argmax(rise)) / 20
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-i", raw, "-t", str(SECONDS), "-af",
+                    f"loudnorm=I={-21 if quiet else -16}:TP=-2:LRA=11,afade=t=in:d=0.08,afade=t=out:st={SECONDS - 1}:d=1",
+                    "-ar", "44100", "-c:a", "aac", "-b:a", "192k", dest], check=True)
+
+
+def _choose(longs: list, shorts: list, cfg: dict, stats: dict) -> dict | None:
+    """Vidéo longue à mettre en avant (23/12 : remplace « 2 Shorts sur 3 = fréquences »).
+
+    Chaque famille reçoit des Shorts selon ses vues moyennes par Short (moyenne prudente), jamais deux fois de
+    suite la même ; dans la famille, la vidéo la moins servie, puis la plus récente."""
+    days = sorted(stats)
+    views = {i: int(v.get("views", 0)) for i, v in stats[days[-1]].get("videos", {}).items()} if days else {}
+    month = datetime.now(timezone.utc).month
+    off = {f for f, months in (cfg.get("season") or {}).items() if month not in months}
+    made: dict[str, int] = {}
+    for sh in shorts:
+        made[sh["for_video"]] = made.get(sh["for_video"], 0) + 1
+    limit = {"rain": 4, "winter": 4, "study": 3, "binaural": 3, "fireplace": 3}
+    cands: dict[str, list] = {}
+    for h in longs:
+        f = family_of(h["theme"])
+        if f not in off and made.get(h["video_id"], 0) < limit.get(f, 2):
+            cands.setdefault(f, []).append(h)
+    if not cands:
+        return None
+    seen = [(family_of(sh["theme"]), views[sh["video_id"]]) for sh in shorts if sh["video_id"] in views]
+    mean = sum(v for _, v in seen) / len(seen) if seen else 1.0
+    weight = {}
+    for f in FAMILIES:
+        x = [v for g, v in seen if g == f]
+        weight[f] = (sum(x) + 3 * mean) / (len(x) + 3) * float((cfg.get("short_weight") or {}).get(f, 1))
+    recent = [family_of(sh["theme"]) for sh in shorts[-14:]]
+    pool = [f for f in cands if not recent or f != recent[-1]] or list(cands)
+    fam = min(pool, key=lambda f: (recent.count(f) + 0.5) / max(weight[f], 1e-6))
+    print("Shorts — poids :", {f: round(w) for f, w in weight.items()}, "→", fam, flush=True)
+    return min(cands[fam], key=lambda h: (made.get(h["video_id"], 0), -datetime.fromisoformat(h["date"]).timestamp()))
 
 
 def _overlay(theme: str, hz: str, path: str, hours: float = 8) -> None:
@@ -106,7 +220,8 @@ def _overlay(theme: str, hz: str, path: str, hours: float = 8) -> None:
     for y in range(H - 760, H):
         a = int(140 * min(1, (y - (H - 760)) / 260))
         d.line([(0, y), (W, y)], fill=(0, 0, 0, a))
-    sub = ("FOR ANXIETY & DEEP SLEEP" if theme in ("frequency", "binaural")
+    sub = ("FOR DEEP SLEEP & CALM NIGHTS" if theme in ("frequency", "binaural")
+           else "FULL VERSION WITH TIMER" if theme.startswith("study")
            else "TO HELP BABY SLEEP" if theme in BABY else "FOR DEEP SLEEP & CALM")
     # le bas de l'écran (~25 %) est masqué par l'interface des Shorts : textes placés plus haut
     lines = [(LINE1[theme].format(hz=hz), 84, 190), (sub, 52, 300),
@@ -122,7 +237,7 @@ def _overlay(theme: str, hz: str, path: str, hours: float = 8) -> None:
     img.save(path)
 
 
-def _video(clips: list[str], overlay: str, audio: str, dest: str, rng: random.Random) -> None:
+def _video(clips: list[str], overlay: str, audio: str, dest: str, rng: random.Random, hook: str) -> None:
     n = len(clips)
     xf = 1.5
     seg = (SECONDS + xf * (n - 1)) / n
@@ -145,9 +260,10 @@ def _video(clips: list[str], overlay: str, audio: str, dest: str, rng: random.Ra
         offset += seg - xf
         filters.append(f"[{prev}][s{k}]xfade=transition=fade:duration={xf}:offset={offset:.2f}[x{k}]")
         prev = f"x{k}"
-    filters.append(f"[{prev}][{n}:v]overlay=0:0,format=yuv420p[v]")
+    filters.append(f"[{n + 2}:v]format=rgba,fade=t=out:st=3.2:d=0.6:alpha=1,setpts=PTS-STARTPTS[hk]")
+    filters.append(f"[{prev}][{n}:v]overlay=0:0[b];[b][hk]overlay=0:0:eof_action=pass,format=yuv420p[v]")
     cmd = (["ffmpeg", "-y", "-v", "error"] + inputs + ["-i", overlay, "-i", audio,
-           "-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{n + 1}:a",
+           "-loop", "1", "-framerate", "30", "-t", "4", "-i", hook, "-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{n + 1}:a",
            "-t", str(SECONDS), "-c:v", "libx264", "-preset", "medium", "-crf", "20",
            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", dest])
     subprocess.run(cmd, check=True)
@@ -200,31 +316,18 @@ def main() -> None:
         if _today_count(history + shorts) >= cap:
             print("::notice::Plafond quotidien de mises en ligne atteint (place gardée pour la vidéo) : pas de Short.")
             return
-    per_video: dict[str, int] = {}
-    for sh in shorts:
-        per_video[sh["for_video"]] = per_video.get(sh["for_video"], 0) + 1
     # écrans noirs exclus, sauf bébé (le Short montre un ciel de nuit et renvoie vers l'écran noir)
     skip = set(cfg.get("no_shorts_for") or [])  # ex. vidéo avec revendication Content ID
     longs = [h for h in history if h.get("hours", 0) >= 1 and (not h.get("black") or h.get("theme") in BABY)
              and h["video_id"] not in skip]
-    freq = ("frequency", "binaural")
     if args.video:
         target = next(h for h in history if h["video_id"] == args.video)
     else:
-        # 09/11 : les Shorts de fréquences marchent le mieux → 2 Shorts sur 3 sont des fréquences,
-        # jusqu'à 3 Shorts différents par vidéo de fréquences (1 seul pour les autres ambiances)
-        def todo(themes_freq: bool) -> list:
-            limit = 3 if themes_freq else 1
-            c = [h for h in longs if (h["theme"] in freq) == themes_freq and per_video.get(h["video_id"], 0) < limit]
-            return sorted(c, key=lambda h: (per_video.get(h["video_id"], 0), h["date"]), reverse=False)
-        want_freq = len(shorts) % 3 != 2
-        cands = todo(want_freq) or todo(not want_freq)
-        if not cands:
-            print("::notice::Toutes les vidéos 8 h ont déjà leurs Shorts.")
+        stats_file = ROOT / "stats" / "daily.json"
+        target = _choose(longs, shorts, cfg, json.loads(stats_file.read_text(encoding="utf-8")) if stats_file.exists() else {})
+        if not target:
+            print("::notice::Toutes les vidéos longues ont déjà leurs Shorts.")
             return
-        # le moins de Shorts d'abord, puis la plus récente
-        best = min(per_video.get(h["video_id"], 0) for h in cands)
-        target = [h for h in cands if per_video.get(h["video_id"], 0) == best][-1]
     theme, hz = target["theme"], target.get("hz")
     hz_s = f"{hz:g}" if hz else ""
     tcfg = cfg["themes"][theme]
@@ -244,35 +347,50 @@ def main() -> None:
     if not clips:
         raise SystemExit("Aucun clip exploitable.")
 
-    audio = str(out / "short_audio.m4a")
+    audio, raw_audio = str(out / "short_audio.m4a"), str(out / "short_raw.m4a")
     if tcfg.get("mode") == "baby" and tcfg["kind"] != "fan":
-        baby.render(SECONDS, audio, seed, tcfg["kind"], fade_in=2)
+        baby.render(RAW, raw_audio, seed, tcfg["kind"], fade_in=2)
     elif tcfg.get("mode") == "baby":
         sounds = _sounds(tcfg, assets, rng, fallback=False)
         raw = str(out / "short_fan_raw.m4a")
-        soundscape.mix([s["path"] for s in sounds], [], SECONDS, raw, seed, steady=True)
-        baby.safety_pass(raw, audio, SECONDS, fade_in=2)
+        soundscape.mix([s["path"] for s in sounds], [], RAW, raw, seed, steady=True)
+        baby.safety_pass(raw, raw_audio, RAW, fade_in=2)
     elif tcfg.get("mode") == "noise":
-        noise.render(SECONDS, audio, seed, color=tcfg["color"])
+        noise.render(RAW, raw_audio, seed, color=tcfg["color"])
     elif tcfg.get("mode") == "tonal":
-        tonal.render(SECONDS, audio, seed, f0=float(hz or 432), beat=float(tcfg.get("binaural_beat", 6)))
+        tonal.render(RAW, raw_audio, seed, f0=float(hz or 432), beat=float(tcfg.get("binaural_beat", 6)))
     else:
         sounds = _sounds(tcfg, assets, rng)
-        soundscape.mix([s["path"] for s in sounds], [], SECONDS, audio, seed,
+        thunders = [x["path"] for x in sources.freesound_sounds(
+            rng.choice(cfg["themes"]["thunder_sound"]), 2, assets, rng, min_dur=8)] if theme == "storm" else []
+        soundscape.mix([s["path"] for s in sounds], thunders, RAW, raw_audio, seed,
                        beat=target.get("beat"), carrier=float(tcfg.get("carrier_hz", 200)),
-                       bed_gain=float(tcfg.get("bed_gain", 1.0)))
+                       bed_gain=float(tcfg.get("bed_gain", 1.0)), thunder_at=[33.5, 50.0] if thunders else None)
+    if tcfg.get("layer"):      # feu + vent de tempête : les deux sons du titre
+        wind, both = str(out / "short_layer.m4a"), str(out / "short_both.m4a")
+        soundscape.mix([x["path"] for x in _sounds(tcfg["layer"], assets, rng, fallback=False)], [], RAW, wind, seed + 1)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw_audio, "-i", wind, "-filter_complex",
+                        f"[1:a]volume={float(tcfg['layer'].get('level', 0.5))}[n];[0:a][n]amix=inputs=2:normalize=0[a]",
+                        "-map", "[a]", "-c:a", "aac", "-b:a", "192k", both], check=True)
+        raw_audio = both
+    _punch(raw_audio, audio, quiet=theme in BABY, musical=tcfg.get("mode") == "tonal")
 
     overlay = str(out / "short_overlay.png")
     long_h = float(target.get("hours", 8))
     _overlay(theme, hz_s, overlay, long_h)
+    hook = str(out / "short_hook.png")
+    _hook(theme, len(shorts), hook)
+    clips.sort(key=lambda c: -_motion(c["path"]))      # le clip le plus vivant d'abord
     video = str(out / "short.mp4")
-    _video([c["path"] for c in clips], overlay, audio, video, rng)
+    _video([c["path"] for c in clips], overlay, audio, video, rng, hook)
     print(f"Short prêt : {Path(video).stat().st_size / 1e6:.1f} Mo", flush=True)
 
     long_url = f"https://youtu.be/{target['video_id']}"
     used = {sh["title"] for sh in shorts}
     pool = [t.format(hz=hz_s) for t in TITLES[theme]]
-    title = next((t for t in pool if t not in used), pool[len(shorts) % len(pool)])
+    # tous déjà utilisés : on reprend l'accroche dans le titre plutôt que de publier un doublon
+    alt = [f"{x.replace(chr(10), ' ')} {t}" for t in pool for x in HOOKS[family_of(theme)]]
+    title = next((t for t in pool + alt if t not in used and len(t) <= 100), pool[len(shorts) % len(pool)])
     desc = (f"Full {long_h:g}-hour version, no mid-roll ads: {long_url}\n\n"
             f"{target['title']}\n\n"
             "Real footage and sounds, no talking. Subscribe to Calm Haven Sounds for more: "
@@ -280,6 +398,8 @@ def main() -> None:
             + HASHTAGS.get(theme, "#rainsounds #sleepsounds").format(hz=hz_s) + " #shorts")
     if theme in metadata_noise:
         desc = desc.replace("Real footage and sounds, no talking.", "Real footage, steady noise, no talking.")
+    if theme.startswith("study"):
+        desc = desc.replace("Real footage and sounds, no talking.", "The full version has an on-screen countdown and a soft chime, no talking.")
     if theme in BABY:
         desc = desc.replace("Real footage and sounds, no talking.",
                             "Calm night-sky footage, a steady sound, no music and no talking. For parents: keep the "

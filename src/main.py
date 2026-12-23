@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import shutil
 import subprocess
 import time
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import yaml
 
-from . import baby, footage, metadata, noise, soundscape, sources, tonal, visual
+from . import baby, footage, metadata, noise, soundscape, sources, timer, titles, tonal, visual
 
 ROOT = Path(__file__).resolve().parent.parent
 HISTORY = ROOT / "history.json"
@@ -33,9 +34,11 @@ FAMILY = {"fireplace": "fireplace", "ocean": "ocean", "waterfall": "waterfall", 
           "frequency": "binaural", "brown_noise": "noise", "pink_noise": "noise", "green_noise": "noise",
           "white_noise": "noise",
           # sons pour endormir les bébés (01/12/2026, consigne claude/consigne-agent-web-bebe.md)
-          "baby_white": "baby", "baby_womb": "baby", "baby_shush": "baby", "baby_fan": "baby"}
+          "baby_white": "baby", "baby_womb": "baby", "baby_shush": "baby", "baby_fan": "baby",
+          # nouveaux styles (23/12/2026)
+          "blizzard": "winter", "snowfire": "winter", "study_rain": "study", "study_noise": "study"}
 # toutes les autres ambiances = « rain »
-FAMILIES = ("binaural", "noise", "ocean", "fireplace", "waterfall", "baby", "rain")
+FAMILIES = ("winter", "rain", "study", "binaural", "fireplace", "baby", "noise", "ocean", "waterfall")
 STATS = ROOT / "stats" / "daily.json"
 
 
@@ -93,6 +96,7 @@ def _variant_count(v: dict, history: list) -> int:
                 and bool(h.get("thunder")) == bool(v.get("thunder"))
                 and (h.get("hz") or None) == (float(v["hz"]) if v.get("hz") else None)
                 and (h.get("bed") or None) == (v.get("bed") or None)
+                and (h.get("timer") or None) == (v.get("timer") or None)
                 and bool(h.get("theta")) == bool(v.get("theta")))
     return sum(1 for h in history if same(h))
 
@@ -100,20 +104,25 @@ def _variant_count(v: dict, history: list) -> int:
 def pick_variant(cfg: dict, history: list, shorts: list | None = None) -> dict:
     """Choix de la prochaine vidéo 8 h.
 
+    - 23/12 : on compte les 21 dernières vidéos (balance_window) et non plus toute l'histoire de la chaîne :
+      la pluie (faite surtout début novembre) n'était plus jamais choisie alors que c'est la plus demandée.
+    - Saison (config « season ») : une famille peut n'être active que certains mois (hiver : novembre à février).
     - Équilibrage (06/11) : famille qui a le moins de vidéos par rapport à son poids.
     - Poids automatique (14/11) : les familles les plus regardées reçoivent plus de vidéos.
     - Variété (14/11) : jamais deux jours de suite la même famille (important pour l'audience et
       pour l'examen « contenu répétitif » du Programme Partenaire).
     Dans une famille : la variante de config.yaml la moins publiée (dans l'ordre du fichier)."""
     counts = {f: 0 for f in FAMILIES}
-    for h in history:
+    for h in [h for h in history if h.get("hours", 0) >= 1][-int(cfg.get("balance_window", 21)):]:
         counts[family_of(h.get("theme"))] += 1
+    month = datetime.now(timezone.utc).month
+    off = {f for f, months in (cfg.get("season") or {}).items() if month not in months}
     weight = performance_weights(cfg, history, shorts or [])
-    have = {family_of(v["theme"]) for v in cfg["variants"]}
+    have = {family_of(v["theme"]) for v in cfg["variants"]} - off
     longs = [h for h in history if h.get("hours", 0) >= 1]
     last = family_of(longs[-1].get("theme")) if longs else None
     pool = [f for f in FAMILIES if f in have and f != last] or [f for f in FAMILIES if f in have]
-    family = min(pool, key=lambda f: (counts[f] / weight[f], FAMILIES.index(f)))
+    family = min(pool, key=lambda f: ((counts[f] + 0.5) / weight[f], FAMILIES.index(f)))
     options = [v for v in cfg["variants"] if family_of(v["theme"]) == family]
     # un seul écran noir par ambiance : on retire les variantes « black » déjà faites
     options = [v for v in options if not (v.get("black") and any(
@@ -139,6 +148,7 @@ def main() -> None:
     ap.add_argument("--beat", type=float, default=None, help="binaural : battement en Hz (10 alpha, 6 thêta, 2.5 delta)")
     ap.add_argument("--bed", choices=["rain", "ocean"], default=None, help="frequency : fond nature discret")
     ap.add_argument("--theta", action="store_true", help="frequency : annoncer le battement thêta (titre)")
+    ap.add_argument("--timer", default=None, help="study_* : travail/pause x tours, ex. 25/5x4")
     ap.add_argument("--force", action="store_true", help="ignore le plafond quotidien (exceptionnel)")
     args = ap.parse_args()
 
@@ -171,6 +181,8 @@ def main() -> None:
             variant["hz"] = args.hz or 432
             variant["bed"] = args.bed
             variant["theta"] = args.theta
+        if args.theme.startswith("study"):
+            variant["timer"] = args.timer or "25/5x4"
     black = args.black or bool(variant.get("black"))
     if black and any(h.get("black") and h.get("theme") == variant["theme"] for h in history):
         # règle du propriétaire (06/11) : un seul écran noir par ambiance
@@ -181,7 +193,15 @@ def main() -> None:
         thunder = False   # bébé : jamais de tonnerre ni d'événement soudain
     # durée : option --hours, sinon celle de l'ambiance (bébé : 10 h), sinon config.yaml
     hours = args.hours if args.hours is not None else float(cfg["themes"][theme].get("hours", cfg["hours"]))
-    seconds = int(hours * 3600)
+    blocks, tm = None, None
+    if variant.get("timer"):       # minuteur d'étude : la durée vient du nombre de tours
+        tm = titles.parse_timer(variant["timer"])
+        unit = 60
+        if args.hours is not None and args.hours < 1:      # test : mêmes blocs, en accéléré
+            unit = max(1, int(args.hours * 3600 / ((tm[0] + tm[1]) * tm[2])))
+        blocks = timer.schedule(tm[0] * unit, tm[1] * unit, tm[2])
+        hours = blocks[-1][3] / 3600
+    seconds = int(round(hours * 3600))
     beat = float(variant.get("beat", 10)) if theme == "binaural" else None
     hz = float(variant.get("hz", 432)) if theme == "frequency" else None
     bed = variant.get("bed") if theme == "frequency" else None
@@ -238,6 +258,14 @@ def main() -> None:
     if not synth_only and not baby_mode and len(sounds) < 3:
         sounds += sources.freesound_sounds(tcfg.get("fallback_sound", "rain"), 5 - len(sounds), assets, rng,
                                            avoid=avoid_sounds | {s["id"] for s in sounds})
+    layer = []       # 2e couche sonore réelle (ex. vent de tempête derrière le feu)
+    if tcfg.get("layer"):
+        for q in tcfg["layer"]["sound"]:
+            layer += sources.freesound_sounds(q, 3 - len(layer), assets, rng, avoid={s["id"] for s in layer})
+            if len(layer) >= 2:
+                break
+        if not layer:
+            raise SystemExit("Couche sonore introuvable sur Freesound : le titre ne serait pas tenu. Rien n'est publié.")
     thunders = []
     if thunder:
         thunders = sources.freesound_sounds(rng.choice(cfg["themes"]["thunder_sound"]), 3, assets, rng, min_dur=8)
@@ -286,20 +314,44 @@ def main() -> None:
         soundscape.mix([s["path"] for s in sounds], [s["path"] for s in thunders], seconds, audio, seed,
                        beat=beat, carrier=float(tcfg.get("carrier_hz", 200)),
                        bed_gain=float(tcfg.get("bed_gain", 1.0)))
+    if layer:
+        base, wind, both = str(out / "base.m4a"), str(out / "layer.m4a"), audio
+        Path(audio).rename(base)
+        soundscape.mix([s["path"] for s in layer], [], seconds, wind, seed + 1)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", base, "-i", wind, "-filter_complex",
+                        f"[1:a]volume={float(tcfg['layer'].get('level', 0.5))}[n];[0:a][n]amix=inputs=2:normalize=0[a]",
+                        "-map", "[a]", "-c:a", "aac", "-b:a", "192k", both], check=True)
+        Path(base).unlink(missing_ok=True)
+        Path(wind).unlink(missing_ok=True)
+    if blocks:
+        plain = str(out / "plain.m4a")
+        Path(audio).rename(plain)
+        timer.add_chimes(plain, blocks, audio)
+        Path(plain).unlink(missing_ok=True)
     step("Paysage sonore mixé", t0)
 
     # 4. Miniature + textes
-    if not black:
-        frame = footage.frame(segment, rng.uniform(5, max(6, loop_len - 5)), str(out / "frame.png"))
-    meta = metadata.build(theme, thunder, hours, seed, clips, sounds + thunders, black=black, beat=beat, hz=hz,
-                          bed=bed, theta=theta)
+    if not black:      # la meilleure de 12 images (nette, lumineuse, colorée) au lieu d'une image au hasard
+        shots = [footage.frame(segment, 3 + i * max(1.0, loop_len - 8) / 11, str(out / f"shot{i}.png")) for i in range(12)]
+        Path(max(shots, key=visual.frame_score)).replace(out / "frame.png")
+        for f in shots:
+            Path(f).unlink(missing_ok=True)
+        frame = str(out / "frame.png")
+    meta = metadata.build(theme, thunder, hours, seed, clips, sounds + layer + thunders, black=black, beat=beat, hz=hz,
+                          bed=bed, theta=theta, timer=tm, blocks=blocks)
+    # 23/12 : titre jamais utilisé et nouvelle miniature (src/titles.py)
+    this = {"theme": theme, "thunder": thunder, "black": black, "beat": beat, "hz": hz, "bed": bed, "theta": theta,
+            "timer": variant.get("timer"), "hours": hours}
+    same = sum(1 for h in history if titles.key_of(h) == titles.key_of(this))
+    meta.update(titles.pick(this, {h["title"] for h in history}, same))
     playlist_for_theme = tcfg["playlist"] if "playlist" in tcfg else cfg.get("playlist_id")
     meta["description"] = metadata.add_links(meta["description"], theme, playlist_for_theme)
     meta["localizations"] = {"ar": metadata.arabic(theme, thunder, hours, black, playlist_for_theme, beat=beat, hz=hz,
                                                      bed=bed, theta=theta)}
     meta["clips"] = [{"id": c["id"], "page": c.get("page", "")} for c in clips]
+    meta["localizations"]["ar"]["title"] = re.sub(r"\s*\(20\d\d\)$", "", meta["localizations"]["ar"]["title"])
     thumb = str(out / "thumb.jpg")
-    visual.thumbnail(frame, meta["thumb_line1"], meta["thumb_line2"], thumb)
+    visual.thumbnail(frame, meta["thumb_line1"], meta["thumb_line2"], thumb, meta["badge"], meta["accent"])
     (out / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     shutil.rmtree(assets, ignore_errors=True)  # libère le disque avant l'assemblage final
 
@@ -307,6 +359,10 @@ def main() -> None:
     video = str(out / "video.mp4")
     if black:
         footage.black_mux(audio, seconds, video)
+    elif blocks:
+        ass = str(out / "timer.ass")
+        timer.write_ass(blocks, tm[2], ass)
+        timer.mux(segment, audio, ass, seconds, video, tcfg.get("video_maxrate", cfg.get("video_maxrate", "3M")))
     else:
         footage.final_mux(segment, audio, seconds, video)
     step(f"Vidéo finale : {Path(video).stat().st_size / 1e9:.2f} Go", t0)
@@ -338,8 +394,9 @@ def main() -> None:
         "hz": hz,
         "bed": bed,
         "theta": theta,
+        "timer": variant.get("timer"),
         "clip_ids": [c["id"] for c in clips],
-        "sound_ids": [s["id"] for s in sounds],
+        "sound_ids": [s["id"] for s in sounds + layer],
     }
     (out / "history_entry.json").write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
     history.append(entry)
