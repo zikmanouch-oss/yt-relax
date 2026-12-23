@@ -319,7 +319,7 @@ def main() -> None:
         Path(audio).rename(base)
         soundscape.mix([s["path"] for s in layer], [], seconds, wind, seed + 1)
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", base, "-i", wind, "-filter_complex",
-                        f"[1:a]volume={float(tcfg['layer'].get('level', 0.5))}[n];[0:a][n]amix=inputs=2:normalize=0[a]",
+                        f"[1:a]volume={float(tcfg['layer'].get('level', 0.5))}[n];[0:a][n]amix=inputs=2:normalize=0,alimiter=limit=0.8:level=0[a]",
                         "-map", "[a]", "-c:a", "aac", "-b:a", "192k", both], check=True)
         Path(base).unlink(missing_ok=True)
         Path(wind).unlink(missing_ok=True)
