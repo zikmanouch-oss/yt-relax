@@ -23,7 +23,7 @@ BANNED_TAGS = {
     "cat", "cats", "kitten", "dog", "dogs", "puppy", "pet", "pets", "animal", "animals",
     "christmas", "santa", "gift", "gifts", "stocking", "candle", "candles", "tv", "television",
     "surf", "surfer", "surfing", "boat", "boats", "ship", "yacht", "swimming", "swimmer", "bikini",
-    "drone", "aerial", "sunbathing", "tourist", "tourists", "resort", "hotel",
+    "drone", "aerial", "highway", "road", "roads", "driving", "headlights", "streetlight", "street light", "lamp post", "sunbathing", "tourist", "tourists", "resort", "hotel",
     # sons pour bébé (01/12) : rien qui s'adresse aux enfants (règle « conçu pour les enfants »)
     "baby", "babies", "infant", "newborn", "kid", "kids", "toy", "toys", "teddy", "nursery", "crib",
     "cradle", "mobile", "lullaby", "cute", "kawaii",

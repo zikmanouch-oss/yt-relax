@@ -93,7 +93,7 @@ themes:
     sound: ["heavy rain", "rain storm", "downpour", "hard rain"]
     fallback_sound: "rain"
   blizzard:
-    video: ["snow storm", "blizzard", "heavy snowfall", "snowfall forest", "snowing night"]
+    video: ["snowfall forest", "winter forest snow", "snowstorm trees", "heavy snowfall forest", "snow falling trees"]   # pas « snowing night » : autoroutes et lampadaires (test du 23/12)
     sound: ["blizzard wind", "howling wind", "winter wind", "strong wind"]
     fallback_sound: "wind"
     playlist: "PLfMFaUqkDalY"
