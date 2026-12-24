@@ -1518,5 +1518,37 @@
       573199,
       573194
     ]
+  },
+  {
+    "date": "2026-12-24T17:58:15+00:00",
+    "video_id": "tHpZC_gVh38",
+    "title": "Heavy Rain & Thunder All Night | 8 Hours for Deep Sleep",
+    "hours": 8.0,
+    "seed": 132675,
+    "theme": "storm",
+    "thunder": true,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "timer": null,
+    "clip_ids": [
+      78,
+      26369,
+      28381,
+      151629,
+      259653,
+      73646,
+      123312,
+      28380
+    ],
+    "sound_ids": [
+      500324,
+      399682,
+      248280,
+      684741,
+      827141
+    ]
   }
 ]
