@@ -387,12 +387,15 @@ def main() -> None:
 
     long_url = f"https://youtu.be/{target['video_id']}"
     used = {sh["title"] for sh in shorts}
+    renamed = ROOT / "stats" / "refresh.json"      # titre actuel des vidéos renommées le 23/12
+    long_title = (json.loads(renamed.read_text(encoding="utf-8")) if renamed.exists() else {}).get(
+        target["video_id"], {}).get("new") or target["title"]
     pool = [t.format(hz=hz_s) for t in TITLES[theme]]
     # tous déjà utilisés : on reprend l'accroche dans le titre plutôt que de publier un doublon
     alt = [f"{x.replace(chr(10), ' ')} {t}" for t in pool for x in HOOKS[family_of(theme)]]
     title = next((t for t in pool + alt if t not in used and len(t) <= 100), pool[len(shorts) % len(pool)])
     desc = (f"Full {long_h:g}-hour version, no mid-roll ads: {long_url}\n\n"
-            f"{target['title']}\n\n"
+            f"{long_title}\n\n"
             "Real footage and sounds, no talking. Subscribe to Calm Haven Sounds for more: "
             "https://www.youtube.com/@CalmHavenSounds-z4p?sub_confirmation=1\n\n"
             + HASHTAGS.get(theme, "#rainsounds #sleepsounds").format(hz=hz_s) + " #shorts")
