@@ -1550,5 +1550,37 @@
       684741,
       827141
     ]
+  },
+  {
+    "date": "2026-12-25T17:56:02+00:00",
+    "video_id": "wu0oCmO1JNw",
+    "title": "25/5 Pomodoro Timer with Rain Sounds | 2-Hour Study Session",
+    "hours": 2.0,
+    "seed": 218935,
+    "theme": "study_rain",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "timer": "25/5x4",
+    "clip_ids": [
+      217708,
+      343785,
+      29014,
+      343786,
+      21536,
+      11722,
+      343787,
+      120396
+    ],
+    "sound_ids": [
+      627793,
+      158689,
+      827224,
+      856192,
+      515940
+    ]
   }
 ]
