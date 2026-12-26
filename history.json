@@ -1582,5 +1582,31 @@
       856192,
       515940
     ]
+  },
+  {
+    "date": "2026-12-26T16:57:58+00:00",
+    "video_id": "eyNryrQW94Y",
+    "title": "Heavy Rain & Thunder, Black Screen | 8 Hours for Deep Sleep",
+    "hours": 8.0,
+    "seed": 302481,
+    "theme": "storm",
+    "thunder": true,
+    "black": true,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "timer": null,
+    "clip_ids": [
+      29865,
+      125753
+    ],
+    "sound_ids": [
+      543481,
+      632737,
+      720976,
+      832574,
+      843133
+    ]
   }
 ]
