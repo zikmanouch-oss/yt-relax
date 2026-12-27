@@ -1608,5 +1608,37 @@
       832574,
       843133
     ]
+  },
+  {
+    "date": "2026-12-27T17:44:10+00:00",
+    "video_id": "O6XoJNIQdV4",
+    "title": "Howling Blizzard Outside Your Window | 8 Hours for Deep Sleep",
+    "hours": 8.0,
+    "seed": 390781,
+    "theme": "blizzard",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "timer": null,
+    "clip_ids": [
+      189682,
+      345020,
+      7092,
+      205614,
+      100066,
+      140649,
+      2432,
+      191288
+    ],
+    "sound_ids": [
+      724000,
+      852661,
+      699794,
+      708747,
+      706466
+    ]
   }
 ]
