@@ -18,7 +18,7 @@ from pathlib import Path
 
 import yaml
 
-from . import baby, footage, metadata, noise, soundscape, sources, timer, titles, tonal, visual
+from . import baby, clips as clipsort, footage, metadata, noise, soundscape, sources, timer, titles, tonal, visual
 
 ROOT = Path(__file__).resolve().parent.parent
 HISTORY = ROOT / "history.json"
@@ -229,12 +229,21 @@ def main() -> None:
     if bed:   # musique de fréquences + fond nature : images et sons de ce fond
         tcfg = {**tcfg, **tcfg["beds"][bed]}
     n_clips = 2 if black else int(cfg.get("clips_per_video", 8))  # écran noir : clips pour la miniature seulement
-    clips = sources.video_clips(rng.choice(tcfg["video"]), n_clips, assets, rng, avoid_clips, blocked)
-    for q in tcfg["video"]:
-        if len(clips) >= 4:
+    # 28/12 : on télécharge des plans en trop, puis src/clips.py garde les meilleurs qui vont ensemble
+    n_try = 3 if black else int(cfg.get("clips_to_try", 14))
+    queries = rng.sample(tcfg["video"], len(tcfg["video"]))
+    must = set(tcfg.get("must") or [])
+    light_max = float(tcfg.get("light_max", cfg.get("light_max", 95)))
+    clips = sources.video_clips(queries[0], n_try, assets, rng, avoid_clips, blocked, must)
+    for q in queries[1:]:
+        if len(clips) >= n_try - 3:
             break
-        clips += sources.video_clips(q, n_clips - len(clips), assets, rng,
-                                     avoid_clips | {c["id"] for c in clips}, blocked)
+        clips += sources.video_clips(q, n_try - len(clips), assets, rng,
+                                     avoid_clips | {c["id"] for c in clips}, blocked, must)
+    clips = list({c["id"]: c for c in clips}.values())
+    if not black:
+        clips = clipsort.select(clips, n_clips, no_green=bool(tcfg.get("no_green")), sheet=str(out / "clips.jpg"),
+                                ceiling=light_max)
     if len(clips) < (1 if black else 3):
         raise SystemExit("Pas assez de clips vidéo exploitables.")
     tonal_mode = tcfg.get("mode") == "tonal"
@@ -276,7 +285,9 @@ def main() -> None:
     if black:
         frame = footage.frame(clips[0]["path"], 3.0, str(out / "frame.png"))
     else:
-        norm = [footage.normalize(c["path"], str(assets / f"n{i}.mp4"), tcfg.get("vf_extra"))
+        light = clipsort.even_light(clips, light_max)
+        norm = [footage.normalize(c["path"], str(assets / f"n{i}.mp4"),
+                                  ",".join(f for f in (light.get(c["id"]), tcfg.get("vf_extra")) if f) or None)
                 for i, c in enumerate(clips)]
         seg_target = min(int(cfg.get("segment_minutes", 15) * 60), max(60, seconds))
         loop_len = footage.build_segment(norm, seg_target, segment, rng,
@@ -360,14 +371,15 @@ def main() -> None:
 
     # 5. Assemblage final (copie directe, sans réencodage)
     video = str(out / "video.mp4")
+    welcome = titles.welcome(theme) if cfg.get("welcome", True) else None      # invitation à s'abonner, 3 à 13 s
     if black:
-        footage.black_mux(audio, seconds, video)
+        footage.black_mux(audio, seconds, video, welcome)
     elif blocks:
         ass = str(out / "timer.ass")
-        timer.write_ass(blocks, tm[2], ass)
+        timer.write_ass(blocks, tm[2], ass, welcome)
         timer.mux(segment, audio, ass, seconds, video, tcfg.get("video_maxrate", cfg.get("video_maxrate", "3M")))
     else:
-        footage.final_mux(segment, audio, seconds, video)
+        footage.final_mux(segment, audio, seconds, video, welcome, tcfg.get("video_maxrate", cfg.get("video_maxrate", "3M")))
     step(f"Vidéo finale : {Path(video).stat().st_size / 1e9:.2f} Go", t0)
 
     if args.dry_run:

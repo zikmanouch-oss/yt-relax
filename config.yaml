@@ -4,7 +4,10 @@ hours: 8                 # durée de chaque vidéo (heures)
 max_per_day: 3           # plafond déclaré à Google (jour = minuit heure du Pacifique)
 max_per_day_alt: 4       # 3e Short un jour sur deux (date du Pacifique paire) : réactivé le 28/11 (demande Google en cours, 100 uploads/jour inclus par défaut)
 segment_minutes: 15      # longueur de la séquence vidéo avant qu'elle se répète
-clips_per_video: 8       # nombre de clips vidéo mélangés
+clips_per_video: 7       # nombre MAXIMUM de clips gardés après le tri (src/clips.py), 4 au minimum
+clips_to_try: 14         # clips téléchargés puis triés : netteté, stabilité, lumière, cohérence
+light_max: 95            # lumière moyenne maximale (0 à 255) : pas de plan éblouissant dans une chambre
+welcome: true            # texte d'accueil + abonnement, de 3 à 13 s (28/12)
 sounds_per_video: 5      # nombre d'enregistrements mélangés
 video_maxrate: 3M        # débit vidéo max (8 h ≈ 11 Go)
 
@@ -15,8 +18,8 @@ playlist_id: "PLbbqInyCAtYM" # playlist pluie (ambiances sans « playlist » pro
 # Playlists où chaque nouvelle vidéo est AUSSI ajoutée (ex. sons anti-anxiété)
 extra_playlists: ["PLEChJox9ZBJU"]   # « Calming Sounds for Anxiety & Stress Relief »
 
-# Clips à ne plus jamais utiliser (ID Pixabay, visibles dans metadata.json)
-blocked_clips: []
+# Clips à ne plus jamais utiliser (ID Pixabay, visibles sur la planche <ambiance>_clips.jpg de la branche « apercu »)
+blocked_clips: [4446, 236550, 191159, 333600, 20763, 55990, 261415]     # 28/12 : baies, promeneurs, mouette, fleurs ; Terre et galaxie en 3D
 
 # Sons Freesound à ne plus jamais utiliser (ID Freesound, visibles dans history.json « sound_ids »)
 # 698108 « City Beach at Night » : chanson captée en fond → revendication Content ID sur G2vdBfBuoAk (24/11)
@@ -31,10 +34,11 @@ no_shorts_for: [G2vdBfBuoAk]
 # feu et océan n'ont pas rattrapé. Dans une famille, ses variantes ci-dessous tournent.
 # Poids par famille. Depuis le 14/11 le poids est AUTOMATIQUE (vues réelles, stats/daily.json) :
 # de 1 (famille la moins regardée) à 3 (la plus regardée). Les valeurs ci-dessous sont des planchers.
-# 23/12 : coefficients revus d'après le marché (vues des vidéos longues de décembre, top 20 par recherche) et les
-# résultats de la chaîne : hiver et pluie en tête, étude en test, bruits / océan / chute d'eau réduits.
-family_weight: { winter: 2.5, rain: 2.2, study: 1.3, binaural: 1.3, fireplace: 1.1, baby: 0.7, noise: 0.5, ocean: 0.5, waterfall: 0.5 }
-balance_window: 21                     # équilibrage calculé sur les 21 dernières vidéos longues
+# 28/12 : recentré sur ce que NOTRE public regarde. Au 27/12, fréquences + bébé = 68 % des vues avec 22 vidéos sur 64,
+# et les 4 meilleures vidéos sont toutes des fréquences. Pluie et hiver, très demandés sur YouTube, ne percent pas
+# encore ici : gardés, mais plus en tête. Étude : meilleur démarrage récent (32 vues en 2 jours), en test.
+family_weight: { binaural: 3.2, baby: 2.0, study: 1.2, winter: 1.0, rain: 1.0, fireplace: 0.9, noise: 0.6, ocean: 0.35, waterfall: 0.35 }
+balance_window: 14                     # équilibrage sur les 14 dernières vidéos longues (≈ 3 semaines et demie à 4 par semaine)
 short_weight: { winter: 1.3, rain: 1.2 }   # Shorts : coup de pouce saison + pluie (les 2 meilleurs Shorts)
 season: { winter: [11, 12, 1, 2] }     # l'hiver ne sort que de novembre à février
 
@@ -67,6 +71,9 @@ variants:
   - { theme: frequency, thunder: false, hz: 432, bed: ocean, black: true }   # un seul écran noir « frequency »
   - { theme: frequency, thunder: false, hz: 396 }
   - { theme: frequency, thunder: false, hz: 528 }
+  - { theme: frequency, thunder: false, hz: 396, bed: rain }                 # 28/12 : le piano + pluie plaît (81 vues)
+  - { theme: frequency, thunder: false, hz: 432, bed: rain }
+  - { theme: frequency, thunder: false, hz: 528, bed: ocean }
   # bruits colorés (14/11) : d'abord l'écran noir de chaque couleur (un seul par ambiance), puis avec images
   - { theme: brown_noise, thunder: false, black: true }
   - { theme: green_noise, thunder: false, black: true }
@@ -89,55 +96,71 @@ variants:
 
 themes:
   storm:                  # pluie forte + tonnerre lointain (playlist pluie)
+    light_max: 75
+    must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
     video: ["heavy rain", "rain storm", "thunderstorm rain", "rain night"]
     sound: ["heavy rain", "rain storm", "downpour", "hard rain"]
     fallback_sound: "rain"
   blizzard:
+    must: [snow, snowfall, snowstorm, snowing, snowy, blizzard, snowflakes]
+    no_green: true         # jamais de forêt verte sous une tempête de neige
     video: ["snowfall forest", "winter forest snow", "snowstorm trees", "heavy snowfall forest", "snow falling trees"]   # pas « snowing night » : autoroutes et lampadaires (test du 23/12)
     sound: ["blizzard wind", "howling wind", "winter wind", "strong wind"]
     fallback_sound: "wind"
     playlist: "PLfMFaUqkDalY"
   snowfire:               # feu au premier plan, vent de tempête derrière
+    must: [fire, fireplace, flames, flame, campfire, bonfire, embers, burning]
     video: ["fireplace", "fireplace fire", "burning logs fireplace"]
     sound: ["fireplace crackling", "fire crackling", "crackling fire"]
     fallback_sound: "fireplace"
     layer: { sound: ["howling wind", "blizzard wind", "winter wind", "strong wind", "wind"], level: 0.45 }
     playlist: "PLfMFaUqkDalY"
   study_rain:             # minuteur d'étude incrusté (src/timer.py) ; durée = nombre de tours
+    must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
     video: ["raindrops window", "rain window", "rain drops glass"]
     sound: ["rain window", "gentle rain", "rain on glass"]
     fallback_sound: "rain"
     no_extra: true
+    light_max: 125
     playlist: "PLW2cepRo-VVs"
   study_noise:
+    must: [fog, mist, clouds, cloud, lake, mountains, mountain]
     mode: noise
     color: brown
     video: ["fog forest", "clouds timelapse", "calm lake fog", "mountain fog"]
     no_extra: true
+    light_max: 125
     playlist: "PLW2cepRo-VVs"
   window:
+    must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
     video: ["raindrops window", "rain drops glass", "rain window"]
     sound: ["rain window", "rain on glass"]
   forest:
+    must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
     video: ["rain forest", "rain leaves", "rainy jungle"]
     sound: ["rain forest", "rain leaves"]
   lake:
+    must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
     video: ["rain on water", "rain lake", "rain pond drops"]
     sound: ["rain on water", "rain lake"]
   roof:
+    must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
     video: ["rain roof", "rain cabin", "rain puddle"]
     sound: ["rain on roof", "rain tin roof"]
   fireplace:              # ambiance feu (hors rotation pluie, sans tonnerre)
+    must: [fire, fireplace, flames, flame, campfire, bonfire, embers, burning]
     video: ["fireplace", "fireplace fire", "burning logs fireplace"]
     sound: ["fireplace crackling", "fire crackling", "crackling fire"]
     fallback_sound: "fireplace"
     playlist: "PLJQ4dxP4hw9M"  # playlist « Fireplace Sounds for Sleeping »
   ocean:                  # vagues de l'océan (hors pluie, sans tonnerre)
+    must: [ocean, sea, waves, wave, seaside, coast, shore]
     video: ["ocean waves", "sea waves", "waves beach", "ocean waves rocks"]
     sound: ["ocean waves", "sea waves", "waves beach", "ocean surf"]
     fallback_sound: "ocean"
     playlist: "PLXQ6VvjRgovw"  # playlist « Ocean Waves Sounds for Sleeping »
   waterfall:              # chute d'eau (ajoutée le 06/11)
+    must: [waterfall, waterfalls, cascade, falls]
     video: ["waterfall", "waterfall forest", "waterfall nature", "cascade"]
     sound: ["waterfall", "waterfall close", "waterfall stream"]
     fallback_sound: "waterfall"
@@ -150,38 +173,48 @@ themes:
     bed_gain: 0.55
     playlist: "PLCiVOej35SE4"  # playlist « Binaural Beats for Anxiety & Stress Relief – Calming Frequencies »
   frequency:              # musique de fréquences synthétisée (validée par le propriétaire le 08/11)
+    must: [sky, stars, star, starry, milky way, galaxy, aurora, aurora borealis, northern lights, moon, clouds, cloud, sunset, dusk]
     mode: tonal            # aucun son de nature : musique calculée par src/tonal.py
     video: ["starry night sky", "night sky timelapse", "aurora borealis", "clouds timelapse sunset", "milky way"]
     binaural_beat: 6       # léger battement binaural sous la musique (Hz)
+    light_max: 75
     playlist: "PLCiVOej35SE4"  # même playlist que binaural (fréquences / anxiété)
     beds:                  # déclinaisons « musique + fond nature discret » (09/11)
       rain:
+        must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
         video: ["rain window night", "raindrops window", "rain night", "rain drops glass"]
         sound: ["rain window", "gentle rain", "rain on glass"]
         fallback_sound: "rain"
         level: 0.35
+        light_max: 62          # « night » dans le titre : lumière de soirée
       ocean:
+        must: [ocean, sea, waves, wave, seaside, coast, shore]
         video: ["ocean waves night", "sea waves moonlight", "ocean waves", "calm sea sunset"]
         sound: ["ocean waves", "gentle sea waves", "calm sea waves"]
         fallback_sound: "ocean"
         level: 0.35
+        light_max: 62          # « night » dans le titre : lumière de soirée
   # Bruits colorés synthétisés (src/noise.py) : aucune dépendance à Freesound.
   brown_noise:
+    must: [sky, stars, star, starry, milky way, galaxy, aurora, aurora borealis, northern lights, moon, clouds, cloud, sunset, dusk]
     mode: noise
     color: brown
     video: ["starry night sky", "night sky stars", "milky way", "dark clouds night"]
     playlist: "PLaQ99eJLzp64"   # « Brown Noise, Pink Noise & White Noise for Sleep and Focus »
   pink_noise:
+    must: [clouds, cloud, sky, sea, sunset, fog, mist]
     mode: noise
     color: pink
     video: ["clouds sky sunset", "calm sea sunset", "fog forest", "clouds timelapse"]
     playlist: "PLaQ99eJLzp64"   # « Brown Noise, Pink Noise & White Noise for Sleep and Focus »
   green_noise:
+    must: [forest, trees, woods, woodland]
     mode: noise
     color: green
     video: ["forest trees wind", "green forest", "forest fog", "mountain forest"]
     playlist: "PLaQ99eJLzp64"   # « Brown Noise, Pink Noise & White Noise for Sleep and Focus »
   white_noise:
+    must: [snow, clouds, cloud, sky, fog, mist]
     mode: noise
     color: white
     video: ["snow falling", "clouds sky", "fog mountain", "calm lake fog"]
@@ -191,6 +224,7 @@ themes:
   # Images : ciel de nuit uniquement, assombri (pas de lumière vive dans la chambre), débit réduit
   # (10 h à 2 Mb/s ≈ 10 Go, moins qu'une vidéo 8 h à 3 Mb/s).
   baby_white: &baby
+    must: [sky, stars, star, starry, milky way, galaxy, aurora, aurora borealis, northern lights, moon, clouds, cloud, sunset, dusk]
     mode: baby
     kind: white
     hours: 10

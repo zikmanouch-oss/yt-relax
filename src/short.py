@@ -25,8 +25,9 @@ from PIL import Image, ImageDraw
 
 import numpy as np
 
-from . import baby, footage, noise, soundscape, sources, tonal
+from . import baby, clips as clipsort, footage, noise, soundscape, sources, tonal
 from .main import FAMILIES, family_of
+from .metadata import PIANO_CREDIT
 from .visual import _font
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -340,10 +341,11 @@ def main() -> None:
 
     clips = []
     for q in rng.sample(tcfg["video"], len(tcfg["video"])):
-        clips += sources.video_clips(q, 3 - len(clips), assets, rng, {c["id"] for c in clips},
-                                     {int(i) for i in cfg.get("blocked_clips") or []})
-        if len(clips) >= 3:
+        clips += sources.video_clips(q, 7 - len(clips), assets, rng, {c["id"] for c in clips},
+                                     {int(i) for i in cfg.get("blocked_clips") or []}, set(tcfg.get("must") or []))
+        if len(clips) >= 6:
             break
+    clips = clipsort.select(list({c["id"]: c for c in clips}.values()), 3, minimum=3, no_green=bool(tcfg.get("no_green")))      # 28/12 : 7 plans essayés, les 3 meilleurs qui vont ensemble
     if not clips:
         raise SystemExit("Aucun clip exploitable.")
 
@@ -409,6 +411,8 @@ def main() -> None:
                             "volume low and the phone far from the crib.")
     if theme in ("frequency", "binaural"):
         desc = desc.replace("Real footage and sounds, no talking.", "Real footage, original calm music, no talking.")
+    if tcfg.get("mode") == "tonal":
+        desc += "\n\n" + PIANO_CREDIT
     meta = {
         "title": title[:100], "description": desc,
         "tags": (["shorts", "baby sleep sounds", "white noise for babies", "baby sleep", "calm haven sounds"]
