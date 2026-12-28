@@ -218,3 +218,14 @@ def pick(e: dict, used: set[str], n_same: int = 0) -> dict:
     badge = ("BLACK SCREEN" if e.get("black") else f"{hours:g} HOURS") if hours >= 1 else ""
     return {"title": title[:100], "thumb_line1": a.format(**v), "thumb_line2": c.format(**v), "badge": badge,
             "accent": ACCENT.get(e["theme"], "rain")}
+
+
+def welcome(theme: str) -> tuple[str, str]:
+    """Texte des premières secondes : l'écran de fin d'une vidéo de 8 h n'est presque jamais vu (28/12)."""
+    if theme.startswith("baby"):
+        return "Keep the volume low, about 2 m from the crib", "Subscribe to find this sound again tonight"
+    if theme.startswith("study"):
+        return "Good luck with your session", "Subscribe for more study timers"
+    if theme == "frequency" or theme == "binaural":
+        return "Welcome to Calm Haven Sounds", "Subscribe for new sleep music every week"
+    return "Welcome to Calm Haven Sounds", "Subscribe for new sleep sounds every week"

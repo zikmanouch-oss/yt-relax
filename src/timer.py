@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import footage
+
 SR = 44100
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 
@@ -24,7 +26,7 @@ def _t(s: int) -> str:
     return f"{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}.00"
 
 
-def write_ass(blocks: list, rounds: int, dest: str) -> None:
+def write_ass(blocks: list, rounds: int, dest: str, intro: tuple[str, str] | None = None) -> None:
     head = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1920
@@ -34,7 +36,7 @@ PlayResY: 1080
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Clock,Montserrat Black,330,&H10FFFFFF,&H00FFFFFF,&H60000000,&H80000000,0,0,0,0,100,100,2,0,1,5,3,5,0,0,0,1
 Style: Label,Montserrat Black,64,&H10FFFFFF,&H00FFFFFF,&H60000000,&H80000000,0,0,0,0,100,100,6,0,1,3,2,5,0,0,0,1
-
+""" + footage.INTRO_STYLE + """
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
@@ -46,7 +48,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         for s in range(a, b):
             left = b - s
             lines.append(f"Dialogue: 1,{_t(s)},{_t(s + 1)},Clock,,0,0,0,,{{\\pos(960,560)}}{left // 60:02d}:{left % 60:02d}")
-    Path(dest).write_text(head + "\n".join(lines) + "\n", encoding="utf-8")
+    Path(dest).write_text(head + "\n".join(lines) + "\n" + (footage.intro_events(intro) if intro else ""), encoding="utf-8")
 
 
 def add_chimes(audio: str, blocks: list, dest: str) -> None:

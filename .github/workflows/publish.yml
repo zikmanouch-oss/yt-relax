@@ -9,7 +9,7 @@ run-name: >-
 
 on:
   schedule:
-    - cron: "17 10 * * *"   # vidéo longue, 10:17 UTC (13/12 ; avant 18:17) : avec les 5–15 h de retard de GitHub, elle tombe en pleine journée du Pacifique au lieu de chevaucher minuit
+    - cron: "17 10 * * 0,2,4,5"   # vidéo longue, 4 par semaine : dimanche, mardi, jeudi, vendredi (28/12 ; avant : tous les jours). 10:17 UTC (13/12 ; avant 18:17) : avec les 5–15 h de retard de GitHub, elle tombe en pleine journée du Pacifique au lieu de chevaucher minuit
     - cron: "41 16 * * *"   # tous les jours à 16:41 UTC : Short qui renvoie vers une vidéo 8 h
     - cron: "41 22 * * *"   # 2e Short du jour (depuis le 28/11)
     - cron: "41 2 * * *"    # 3e Short, un jour sur deux seulement (plafond max_per_day_alt ; sinon sauté)

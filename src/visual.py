@@ -36,7 +36,8 @@ def frame_score(path: str) -> float:
     color = float((a.max(axis=2) - a.min(axis=2)).mean())
     bright = 1 - min(1.0, abs(float(lum.mean()) - 105) / 105)
     burnt = float((lum > 243).mean())      # zones brûlées (flammes blanches, ciel cramé)
-    return float(lum.std()) + 0.6 * color + 45 * bright - 150 * burnt
+    right = float(lum[:, 170:].std())      # le texte couvre la gauche : le sujet doit être à droite
+    return 0.5 * float(lum.std()) + 0.7 * right + 0.6 * color + 45 * bright - 420 * burnt
 
 
 def _fit(d: ImageDraw.ImageDraw, text: str, size: int, width: int) -> ImageFont.ImageFont:
