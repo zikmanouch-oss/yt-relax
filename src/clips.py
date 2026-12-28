@@ -54,21 +54,22 @@ def measure(path: str, duration: float) -> dict:
         "cut": bool(d.max() > 14 and d.max() > 7 * (np.median(d) + 0.3)),
         "pan": float(np.median(shifts)) if shifts else 0.0,
         "hist": hist,
-        "ab": ab.mean(axis=0),                           # teinte moyenne
+        "ab": np.append(ab.mean(axis=0), np.hypot(ab[:, 0], ab[:, 1]).mean()),       # teinte moyenne + vivacité
         "green": float(green.mean()),
         "thumb": a[len(a) // 2].astype(np.uint8),
     }
 
 
-def score(m: dict, duration: float) -> float:
+def score(m: dict, duration: float, ceiling: float = 95) -> float:
     """Plus haut = meilleur. Environ 0 à 3."""
     s = min(1.0, m["sharp"] / 28) + 0.5 * min(1.0, duration / 25)
     s -= 9 * max(0.0, m["burnt"] - 0.01) + 1.6 * max(0.0, m["dark"] - 0.55)
-    s -= 0.25 * max(0.0, m["pan"] - 1.0) + max(0.0, 18 - m["lum"]) / 18 + max(0.0, m["lum"] - 150) / 60
+    s -= 0.25 * max(0.0, m["pan"] - 1.0) + max(0.0, 18 - m["lum"]) / 18 + max(0.0, m["lum"] - 1.35 * ceiling) / 45       # scène plus claire que l'ambiance
     return s + 1
 
 
-def select(clips: list[dict], keep: int, minimum: int = 4, no_green: bool = False, sheet: str | None = None) -> list[dict]:
+def select(clips: list[dict], keep: int, minimum: int = 4, no_green: bool = False, sheet: str | None = None,
+           ceiling: float = 95) -> list[dict]:
     """Garde les meilleurs plans qui vont ensemble (lumière et couleurs proches du meilleur)."""
     ok, rest = [], []
     for c in clips:
@@ -77,7 +78,7 @@ def select(clips: list[dict], keep: int, minimum: int = 4, no_green: bool = Fals
         except (subprocess.CalledProcessError, ValueError, IndexError) as e:
             print(f"  clip {c['id']} illisible : {e}", flush=True)
             continue
-        c["m"], c["q"] = m, score(m, float(c.get("duration") or 10))
+        c["m"], c["q"] = m, score(m, float(c.get("duration") or 10), ceiling)
         bad = m["cut"] or m["pan"] > 5 or m["burnt"] > 0.12 or m["dark"] > 0.93 or (no_green and m["green"] > 0.06)
         (rest if bad else ok).append(c)
         print(f"  clip {c['id']} : note {c['q']:.2f}{' ÉCARTÉ' if bad else ''} — lumière {m['lum']:.0f}, brûlé {m['burnt']:.1%}, "
@@ -89,7 +90,7 @@ def select(clips: list[dict], keep: int, minimum: int = 4, no_green: bool = Fals
 
     def far(a: dict, b: dict) -> float:
         return (float(np.abs(a["m"]["hist"] - b["m"]["hist"]).sum()) / 4 + abs(a["m"]["lum"] - b["m"]["lum"]) / 90
-                + float(np.hypot(*(a["m"]["ab"] - b["m"]["ab"]))) / 22)
+                + float(np.linalg.norm(a["m"]["ab"] - b["m"]["ab"])) / 20)
 
     # point de départ : le plan qui a la meilleure note ET des voisins qui lui ressemblent
     def centre(c: dict) -> float:
@@ -132,7 +133,7 @@ def even_light(clips: list[dict], ceiling: float) -> dict:
     for c in clips:
         if c.get("m"):
             x, y = max(6.0, c["m"]["lum"]) / 255, max(12.0, target) / 255
-            g = min(1.3, max(0.68, math.log(x) / math.log(y)))      # eq : sortie = entrée^(1/gamma)
+            g = min(1.3, max(0.55, math.log(x) / math.log(y)))      # eq : sortie = entrée^(1/gamma)
             if abs(g - 1) > 0.04:
                 out[c["id"]] = f"eq=gamma={g:.3f}"
     return out

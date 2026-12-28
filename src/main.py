@@ -233,6 +233,7 @@ def main() -> None:
     n_try = 3 if black else int(cfg.get("clips_to_try", 14))
     queries = rng.sample(tcfg["video"], len(tcfg["video"]))
     must = set(tcfg.get("must") or [])
+    light_max = float(tcfg.get("light_max", cfg.get("light_max", 95)))
     clips = sources.video_clips(queries[0], n_try, assets, rng, avoid_clips, blocked, must)
     for q in queries[1:]:
         if len(clips) >= n_try - 3:
@@ -241,7 +242,8 @@ def main() -> None:
                                      avoid_clips | {c["id"] for c in clips}, blocked, must)
     clips = list({c["id"]: c for c in clips}.values())
     if not black:
-        clips = clipsort.select(clips, n_clips, no_green=bool(tcfg.get("no_green")), sheet=str(out / "clips.jpg"))
+        clips = clipsort.select(clips, n_clips, no_green=bool(tcfg.get("no_green")), sheet=str(out / "clips.jpg"),
+                                ceiling=light_max)
     if len(clips) < (1 if black else 3):
         raise SystemExit("Pas assez de clips vidéo exploitables.")
     tonal_mode = tcfg.get("mode") == "tonal"
@@ -283,7 +285,7 @@ def main() -> None:
     if black:
         frame = footage.frame(clips[0]["path"], 3.0, str(out / "frame.png"))
     else:
-        light = clipsort.even_light(clips, float(tcfg.get("light_max", cfg.get("light_max", 95))))
+        light = clipsort.even_light(clips, light_max)
         norm = [footage.normalize(c["path"], str(assets / f"n{i}.mp4"),
                                   ",".join(f for f in (light.get(c["id"]), tcfg.get("vf_extra")) if f) or None)
                 for i, c in enumerate(clips)]

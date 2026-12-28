@@ -19,7 +19,7 @@ playlist_id: "PLbbqInyCAtYM" # playlist pluie (ambiances sans « playlist » pro
 extra_playlists: ["PLEChJox9ZBJU"]   # « Calming Sounds for Anxiety & Stress Relief »
 
 # Clips à ne plus jamais utiliser (ID Pixabay, visibles sur la planche <ambiance>_clips.jpg de la branche « apercu »)
-blocked_clips: []
+blocked_clips: [4446, 236550, 191159, 333600]     # 28/12 : baies colorées, promeneurs, mouette, fleurs (hors sujet)
 
 # Sons Freesound à ne plus jamais utiliser (ID Freesound, visibles dans history.json « sound_ids »)
 # 698108 « City Beach at Night » : chanson captée en fond → revendication Content ID sur G2vdBfBuoAk (24/11)
@@ -96,6 +96,7 @@ variants:
 
 themes:
   storm:                  # pluie forte + tonnerre lointain (playlist pluie)
+    light_max: 75
     must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
     video: ["heavy rain", "rain storm", "thunderstorm rain", "rain night"]
     sound: ["heavy rain", "rain storm", "downpour", "hard rain"]
@@ -176,6 +177,7 @@ themes:
     mode: tonal            # aucun son de nature : musique calculée par src/tonal.py
     video: ["starry night sky", "night sky timelapse", "aurora borealis", "clouds timelapse sunset", "milky way"]
     binaural_beat: 6       # léger battement binaural sous la musique (Hz)
+    light_max: 75
     playlist: "PLCiVOej35SE4"  # même playlist que binaural (fréquences / anxiété)
     beds:                  # déclinaisons « musique + fond nature discret » (09/11)
       rain:
@@ -184,12 +186,14 @@ themes:
         sound: ["rain window", "gentle rain", "rain on glass"]
         fallback_sound: "rain"
         level: 0.35
+        light_max: 62          # « night » dans le titre : lumière de soirée
       ocean:
         must: [ocean, sea, waves, wave, seaside, coast, shore]
         video: ["ocean waves night", "sea waves moonlight", "ocean waves", "calm sea sunset"]
         sound: ["ocean waves", "gentle sea waves", "calm sea waves"]
         fallback_sound: "ocean"
         level: 0.35
+        light_max: 62          # « night » dans le titre : lumière de soirée
   # Bruits colorés synthétisés (src/noise.py) : aucune dépendance à Freesound.
   brown_noise:
     must: [sky, stars, star, starry, milky way, galaxy, aurora, aurora borealis, northern lights, moon, clouds, cloud, sunset, dusk]

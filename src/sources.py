@@ -21,6 +21,8 @@ BANNED_TAGS = {
     "neon", "sign", "signs", "advertising", "advertisement", "billboard", "logo", "brand", "text",
     "shop", "store", "restaurant", "cafe", "street", "traffic", "car", "cars", "taxi", "bus",
     "people", "person", "man", "woman", "girl", "boy", "child", "crowd", "umbrella", "face",
+    "couple", "family", "human", "humans", "walking", "walker", "walkers", "hiker", "hikers", "hiking", "skier", "skiing",
+    "bird", "birds", "seagull", "gull", "duck", "ducks", "deer", "horse", "horses", "insect", "wildlife",
     "cat", "cats", "kitten", "dog", "dogs", "puppy", "pet", "pets", "animal", "animals",
     "christmas", "santa", "gift", "gifts", "stocking", "candle", "candles", "tv", "television",
     "surf", "surfer", "surfing", "boat", "boats", "ship", "yacht", "swimming", "swimmer", "bikini",
