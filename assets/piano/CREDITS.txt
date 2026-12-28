@@ -1,0 +1,5 @@
+Salamander Grand Piano V3 — Alexander Holm
+Licence : Creative Commons Attribution 3.0 (CC BY 3.0) https://creativecommons.org/licenses/by/3.0/
+Source : https://archive.org/details/SalamanderGrandPianoV3 (fichiers OGG des paquets npm @audio-samples/piano-velocity3, 5, 8 v1.0.5)
+Fichiers copiés tels quels (seul le « # » du nom devient « s »). src/tonal.py les réaccorde, les filtre et les mixe.
+Obligation : le crédit doit figurer dans la description de chaque vidéo qui utilise ce piano (src/metadata.py, PIANO_CREDIT).
