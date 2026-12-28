@@ -19,7 +19,7 @@ playlist_id: "PLbbqInyCAtYM" # playlist pluie (ambiances sans « playlist » pro
 extra_playlists: ["PLEChJox9ZBJU"]   # « Calming Sounds for Anxiety & Stress Relief »
 
 # Clips à ne plus jamais utiliser (ID Pixabay, visibles sur la planche <ambiance>_clips.jpg de la branche « apercu »)
-blocked_clips: [4446, 236550, 191159, 333600]     # 28/12 : baies colorées, promeneurs, mouette, fleurs (hors sujet)
+blocked_clips: [4446, 236550, 191159, 333600, 20763, 55990, 261415]     # 28/12 : baies, promeneurs, mouette, fleurs ; Terre et galaxie en 3D
 
 # Sons Freesound à ne plus jamais utiliser (ID Freesound, visibles dans history.json « sound_ids »)
 # 698108 « City Beach at Night » : chanson captée en fond → revendication Content ID sur G2vdBfBuoAk (24/11)

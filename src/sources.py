@@ -31,6 +31,7 @@ BANNED_TAGS = {
     "baby", "babies", "infant", "newborn", "kid", "kids", "toy", "toys", "teddy", "nursery", "crib",
     "cradle", "mobile", "lullaby", "cute", "kawaii",
     # images de synthèse : la chaîne déclare « pas de contenu IA »
+    "earth", "planet", "planets", "globe", "outer space", "solar system", "astronaut", "spaceship", "black hole",   # presque toujours de la 3D
     "ai", "ai generated", "ai-generated", "generated", "artificial intelligence", "3d", "3d render",
     "render", "rendering", "cgi", "digital art", "illustration", "animation", "animated", "cartoon",
 }
