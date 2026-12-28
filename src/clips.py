@@ -12,6 +12,7 @@ import math
 import subprocess
 
 import numpy as np
+from PIL import Image, ImageDraw
 
 W, H, RATE = 192, 108, 4
 
@@ -41,6 +42,9 @@ def measure(path: str, duration: float) -> dict:
     shifts = [_shift(g[i], g[i + 1], win) for i in pairs]
     big = _grab(path, "fps=1", 1280, 720, 1.0, start=max(0.0, duration / 2 - 0.5)).astype(np.float32)[0].mean(axis=2)
     lap = np.abs(4 * big[1:-1, 1:-1] - big[:-2, 1:-1] - big[2:, 1:-1] - big[1:-1, :-2] - big[1:-1, 2:])
+    lab = np.asarray(Image.fromarray(a[::8].reshape(-1, W, 3).astype(np.uint8)).convert("LAB"), np.float32)
+    ab = np.where(lab[..., 1:] > 127, lab[..., 1:] - 256, lab[..., 1:]).reshape(-1, 2)       # Pillow : a, b signés sur 8 bits
+    green = (a[..., 1] > a[..., 0] + 12) & (a[..., 1] > a[..., 2] + 12)
     hist = np.concatenate([np.histogram(a[..., c], bins=8, range=(0, 256))[0] for c in range(3)]) / a[..., 0].size
     return {
         "lum": float(g.mean()),
@@ -50,6 +54,9 @@ def measure(path: str, duration: float) -> dict:
         "cut": bool(d.max() > 14 and d.max() > 7 * (np.median(d) + 0.3)),
         "pan": float(np.median(shifts)) if shifts else 0.0,
         "hist": hist,
+        "ab": ab.mean(axis=0),                           # teinte moyenne
+        "green": float(green.mean()),
+        "thumb": a[len(a) // 2].astype(np.uint8),
     }
 
 
@@ -61,7 +68,7 @@ def score(m: dict, duration: float) -> float:
     return s + 1
 
 
-def select(clips: list[dict], keep: int, minimum: int = 4) -> list[dict]:
+def select(clips: list[dict], keep: int, minimum: int = 4, no_green: bool = False, sheet: str | None = None) -> list[dict]:
     """Garde les meilleurs plans qui vont ensemble (lumière et couleurs proches du meilleur)."""
     ok, rest = [], []
     for c in clips:
@@ -71,17 +78,18 @@ def select(clips: list[dict], keep: int, minimum: int = 4) -> list[dict]:
             print(f"  clip {c['id']} illisible : {e}", flush=True)
             continue
         c["m"], c["q"] = m, score(m, float(c.get("duration") or 10))
-        bad = m["cut"] or m["pan"] > 5 or m["burnt"] > 0.12 or m["dark"] > 0.93
+        bad = m["cut"] or m["pan"] > 5 or m["burnt"] > 0.12 or m["dark"] > 0.93 or (no_green and m["green"] > 0.06)
         (rest if bad else ok).append(c)
         print(f"  clip {c['id']} : note {c['q']:.2f}{' ÉCARTÉ' if bad else ''} — lumière {m['lum']:.0f}, brûlé {m['burnt']:.1%}, "
-              f"noir {m['dark']:.0%}, netteté {m['sharp']:.0f}, caméra {m['pan']:.1f}, coupe {m['cut']}", flush=True)
+              f"noir {m['dark']:.0%}, netteté {m['sharp']:.0f}, caméra {m['pan']:.1f}, coupe {m['cut']}, vert {m['green']:.0%}", flush=True)
     if not ok:
         ok, rest = sorted(rest, key=lambda c: -c["q"])[:minimum], []
     if not ok:
         return []
 
     def far(a: dict, b: dict) -> float:
-        return float(np.abs(a["m"]["hist"] - b["m"]["hist"]).sum()) / 2 + abs(a["m"]["lum"] - b["m"]["lum"]) / 90
+        return (float(np.abs(a["m"]["hist"] - b["m"]["hist"]).sum()) / 4 + abs(a["m"]["lum"] - b["m"]["lum"]) / 90
+                + float(np.hypot(*(a["m"]["ab"] - b["m"]["ab"]))) / 22)
 
     # point de départ : le plan qui a la meilleure note ET des voisins qui lui ressemblent
     def centre(c: dict) -> float:
@@ -89,10 +97,29 @@ def select(clips: list[dict], keep: int, minimum: int = 4) -> list[dict]:
         return c["q"] - 0.45 * (sum(near) / len(near) if near else 0)
     anchor = max(ok, key=centre)
     ranked = sorted(ok, key=lambda c: -(c["q"] - 0.75 * far(anchor, c)) if c is not anchor else -99)
-    chosen = [c for i, c in enumerate(ranked) if i < minimum or (i < keep and far(anchor, c) < 1.5)]
+    chosen = [c for i, c in enumerate(ranked) if i < min(3, minimum) or (i < minimum and far(anchor, c) < 2.2)
+              or (i < keep and far(anchor, c) < 1.4)]
     chosen += sorted(rest, key=lambda c: -c["q"])[:max(0, 3 - len(chosen))]
+    if sheet:
+        _sheet(ok + rest, {c["id"] for c in chosen}, sheet)
     print(f"Clips gardés : {[c['id'] for c in chosen]} sur {len(clips)}", flush=True)
     return chosen
+
+
+def _sheet(clips: list[dict], kept: set, dest: str) -> None:
+    """Planche de contrôle : tous les clips essayés, cadre vert = gardé, avec leur numéro (pour blocked_clips)."""
+    cols = 5
+    rows = math.ceil(len(clips) / cols)
+    img = Image.new("RGB", (cols * (W + 8), rows * (H + 8)), (30, 30, 30))
+    d = ImageDraw.Draw(img)
+    for i, c in enumerate(clips):
+        x, y = (i % cols) * (W + 8) + 4, (i // cols) * (H + 8) + 4
+        if c["id"] in kept:
+            d.rectangle((x - 3, y - 3, x + W + 2, y + H + 2), fill=(60, 220, 90))
+        img.paste(Image.fromarray(c["m"]["thumb"]), (x, y))
+        d.rectangle((x, y, x + 52, y + 12), fill=(0, 0, 0))
+        d.text((x + 3, y + 1), str(c["id"]), fill=(255, 255, 255))
+    img.save(dest, "JPEG", quality=88)
 
 
 def even_light(clips: list[dict], ceiling: float) -> dict:

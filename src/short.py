@@ -342,10 +342,10 @@ def main() -> None:
     clips = []
     for q in rng.sample(tcfg["video"], len(tcfg["video"])):
         clips += sources.video_clips(q, 7 - len(clips), assets, rng, {c["id"] for c in clips},
-                                     {int(i) for i in cfg.get("blocked_clips") or []})
+                                     {int(i) for i in cfg.get("blocked_clips") or []}, set(tcfg.get("must") or []))
         if len(clips) >= 6:
             break
-    clips = clipsort.select(clips, 3, minimum=3)      # 28/12 : 7 plans essayés, les 3 meilleurs qui vont ensemble
+    clips = clipsort.select(list({c["id"]: c for c in clips}.values()), 3, minimum=3, no_green=bool(tcfg.get("no_green")))      # 28/12 : 7 plans essayés, les 3 meilleurs qui vont ensemble
     if not clips:
         raise SystemExit("Aucun clip exploitable.")
 

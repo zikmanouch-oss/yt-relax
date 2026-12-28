@@ -232,14 +232,16 @@ def main() -> None:
     # 28/12 : on télécharge des plans en trop, puis src/clips.py garde les meilleurs qui vont ensemble
     n_try = 3 if black else int(cfg.get("clips_to_try", 14))
     queries = rng.sample(tcfg["video"], len(tcfg["video"]))
-    clips = sources.video_clips(queries[0], n_try, assets, rng, avoid_clips, blocked)
+    must = set(tcfg.get("must") or [])
+    clips = sources.video_clips(queries[0], n_try, assets, rng, avoid_clips, blocked, must)
     for q in queries[1:]:
         if len(clips) >= n_try - 3:
             break
         clips += sources.video_clips(q, n_try - len(clips), assets, rng,
-                                     avoid_clips | {c["id"] for c in clips}, blocked)
+                                     avoid_clips | {c["id"] for c in clips}, blocked, must)
+    clips = list({c["id"]: c for c in clips}.values())
     if not black:
-        clips = clipsort.select(clips, n_clips)
+        clips = clipsort.select(clips, n_clips, no_green=bool(tcfg.get("no_green")), sheet=str(out / "clips.jpg"))
     if len(clips) < (1 if black else 3):
         raise SystemExit("Pas assez de clips vidéo exploitables.")
     tonal_mode = tcfg.get("mode") == "tonal"

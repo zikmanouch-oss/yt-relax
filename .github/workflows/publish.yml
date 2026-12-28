@@ -287,6 +287,7 @@ jobs:
           N="${{ inputs.theme || 'auto' }}${{ inputs.black && '_black' || '' }}"; T="$RUNNER_TEMP/ap"; mkdir -p "$T"
           ffmpeg -v error -y -i out/extrait.mp4 -vf "fps=1/13,scale=480:-1,tile=3x3" -frames:v 1 "$T/$N.jpg"
           cp out/thumb.jpg "$T/${N}_thumb.jpg"; cp out/metadata.json "$T/$N.json"
+          cp out/clips.jpg "$T/${N}_clips.jpg" 2>/dev/null || true
           ffmpeg -v error -y -ss 40 -i out/extrait.mp4 -t 40 -vn -c:a aac -b:a 96k "$T/$N.m4a"
           git config user.name "yt-relax-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
