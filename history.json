@@ -1669,5 +1669,29 @@
       796529,
       786240
     ]
+  },
+  {
+    "date": "2026-12-31T18:58:27+00:00",
+    "video_id": "RGwPcAOGKhs",
+    "title": "50/10 Pomodoro Timer with Brown Noise | 3-Hour Focus Session",
+    "hours": 3.0,
+    "seed": 739854,
+    "theme": "study_noise",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": null,
+    "bed": null,
+    "theta": false,
+    "timer": "50/10x3",
+    "clip_ids": [
+      238727,
+      207310,
+      144866,
+      218873,
+      85371,
+      219864
+    ],
+    "sound_ids": []
   }
 ]
