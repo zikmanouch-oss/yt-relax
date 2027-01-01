@@ -1693,5 +1693,33 @@
       219864
     ],
     "sound_ids": []
+  },
+  {
+    "date": "2027-01-01T19:18:23+00:00",
+    "video_id": "5xRdTmB_2IU",
+    "title": "432 Hz Piano & Night Rain | 8 Hours of Deep Sleep Music",
+    "hours": 8.0,
+    "seed": 827489,
+    "theme": "frequency",
+    "thunder": false,
+    "black": false,
+    "beat": null,
+    "hz": 432.0,
+    "bed": "rain",
+    "theta": false,
+    "timer": null,
+    "clip_ids": [
+      135124,
+      189189,
+      189290,
+      6847
+    ],
+    "sound_ids": [
+      684786,
+      161519,
+      707221,
+      767061,
+      725597
+    ]
   }
 ]
