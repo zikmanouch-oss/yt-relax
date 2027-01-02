@@ -136,7 +136,7 @@ jobs:
           N: ${{ inputs.queries }}
         run: |
           pip install -q requests Pillow numpy
-          if [ "$N" = "study" ]; then python scripts/refresh_study.py; else python scripts/refresh_old.py $N; fi
+          if [ "${N%% *}" = "study" ]; then python scripts/refresh_study.py ${N#study}; else python scripts/refresh_old.py $N; fi
       - name: Noter les changements
         if: always() && inputs.task == 'refresh'
         run: |

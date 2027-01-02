@@ -18,14 +18,19 @@ from src.upload import _client  # noqa: E402
 
 TMP = Path(os.environ.get("RUNNER_TEMP", "/tmp"))
 yt = _client()
+ONLY = set(sys.argv[1:])      # IDs à refaire ; vide = tous
 for h in json.loads((ROOT / "history.json").read_text(encoding="utf-8")):
-    if not h["theme"].startswith("study") or not h.get("timer"):
+    if not h["theme"].startswith("study") or not h.get("timer") or (ONLY and h["video_id"] not in ONLY):
         continue
     shots = []
-    for cid in (h.get("clip_ids") or [])[:6]:
+    for cid in (h.get("clip_ids") or [])[:10]:
         try:
             v = requests.get("https://pixabay.com/api/videos/", params={"key": os.environ["PIXABAY_API_KEY"], "id": cid},
-                             timeout=60).json()["hits"][0]["videos"]
+                             timeout=60).json()["hits"][0]
+            print("clip", cid, ":", v["tags"])
+            if h["theme"] == "study_rain" and "rain" not in v["tags"].lower():
+                continue      # fumée colorée le 02/01 : l'image doit montrer la pluie annoncée
+            v = v["videos"]
             url = next(v[k]["thumbnail"] for k in ("medium", "large", "small") if v.get(k, {}).get("thumbnail"))
             p = str(TMP / f"st_{cid}.png")
             Image.open(io.BytesIO(requests.get(url, timeout=60).content)).convert("RGB").save(p)
