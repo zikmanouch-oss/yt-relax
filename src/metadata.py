@@ -399,7 +399,7 @@ FREQ_VARIANT_TITLES = {   # déclinaisons (idées validées le 09/11)
     "black": "{hz} Hz Calming Piano – Black Screen, {h} Hours for Deep Sleep ({y})",
     "theta": "{hz} Hz Piano with Theta Binaural Beats for Deep Sleep – {h} Hours ({y})",
 }
-BED_TEXT = {"rain": ("soft rain falling at night", "🌧️ Real rain recordings, kept very soft under the music"),
+BED_TEXT = {"rain": ("soft rain falling", "🌧️ Real rain recordings, kept very soft under the music"),
             "ocean": ("gentle ocean waves", "🌊 Real ocean wave recordings, kept very soft under the music")}
 
 

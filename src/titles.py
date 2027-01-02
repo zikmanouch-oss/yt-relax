@@ -98,8 +98,8 @@ TITLES = {
         "Theta Waves & Soft {z} Hz Piano | {h} Hours for Deep Relaxation",
         "Drift Into Sleep | {h} Hours of {z} Hz Piano with Theta Beats"],
     "frequency_rain": [
-        "{z} Hz Piano & Night Rain | {h} Hours of Deep Sleep Music",
-        "Soft Piano on a Rainy Night | {h} Hours of {z} Hz Sleep Music",
+        "{z} Hz Piano & Gentle Rain | {h} Hours of Deep Sleep Music",
+        "Soft Piano & Slow Rain | {h} Hours of {z} Hz Sleep Music",
         "Rain on the Window & Slow {z} Hz Piano | {h} Hours for Sleep",
         "Piano in the Rain | {h} Hours of Calm {z} Hz Music for Sleep"],
     "frequency_ocean": [

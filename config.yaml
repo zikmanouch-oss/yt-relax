@@ -183,7 +183,7 @@ themes:
     beds:                  # déclinaisons « musique + fond nature discret » (09/11)
       rain:
         must: [rain, rainy, raining, raindrops, raindrop, rainfall, downpour, drops, droplets, storm, thunderstorm]
-        video: ["rain window night", "raindrops window", "rain night", "rain drops glass"]
+        video: ["rain window night", "raindrops window", "rain night"]   # pas « rain drops glass » : jardins et fleurs en plein jour (01/01)
         sound: ["rain window", "gentle rain", "rain on glass"]
         fallback_sound: "rain"
         level: 0.35
