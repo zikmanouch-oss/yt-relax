@@ -55,15 +55,19 @@ def channels(ids):
 iso = lambda d: (now - timedelta(days=d)).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
 for q in given or (LIVE if mode == "live" else TOP):
     try:
-        if mode == "live":
-            r = yt.search().list(part="id", q=q, type="video", eventType="live", order="viewCount", maxResults=50).execute()
+        if mode in ("live", "livetypical"):      # livetypical : sans tri par audience, pour voir un direct ordinaire
+            r = yt.search().list(part="id", q=q, type="video", eventType="live", maxResults=50,
+                                 order="viewCount" if mode == "live" else "date").execute()
             vs = details([i["id"]["videoId"] for i in r.get("items", [])], "snippet,liveStreamingDetails")
             ch = channels([v["snippet"]["channelId"] for v in vs])
             rows = [(int(v.get("liveStreamingDetails", {}).get("concurrentViewers", 0)), *ch.get(v["snippet"]["channelId"], (0, 0, "")),
                      v["liveStreamingDetails"].get("actualStartTime", "")[:10], v["snippet"]["title"][:70]) for v in vs]
             small = sorted([x for x in rows if x[1] < 5000], reverse=True)
             med = S.median([x[0] for x in small]) if small else 0
-            print(f"## {q} | directs={len(rows)} petites={len(small)} spectateurs médians petites={med}")
+            n = lambda k: sum(x[0] >= k for x in small)  # noqa: E731
+            print(f"## {q} | directs={len(rows)} petites={len(small)} spectateurs médians petites={med} "
+                  f"moyenne={S.mean([x[0] for x in small] or [0]):.0f} | >=1:{n(1)} >=3:{n(3)} >=10:{n(10)} >=50:{n(50)} "
+                  f"| moins de 500 ab. : {sorted([x[0] for x in small if x[1] < 500], reverse=True)}")
             for x in small[:6]:
                 print(f"   {x[0]} spect. | {x[1]} ab. | créée {x[3]} | depuis {x[4]} | {x[5]}")
             continue
@@ -77,7 +81,7 @@ for q in given or (LIVE if mode == "live" else TOP):
         for v in vs:
             sub, nb, born = ch.get(v["snippet"]["channelId"], (0, 0, ""))
             rows.append((int(v["statistics"].get("viewCount", 0)), sub, nb, born, v["snippet"]["publishedAt"][:10],
-                         secs(v["contentDetails"]["duration"]) / 3600, v["snippet"]["title"][:80]))
+                         secs(v["contentDetails"].get("duration")) / 3600, v["snippet"]["title"][:80]))
         rows.sort(reverse=True)
         small = [x for x in rows if x[1] < 5000]
         allm = S.median([x[0] for x in rows[:20]]) if rows else 0
