@@ -78,3 +78,37 @@ def thumbnail(frame_path: str, line1: str, line2: str, path: str, badge: str = "
         d.rounded_rectangle((1280 - w - 92, 34, 1280 - 36, 34 + fb.size + 40), 22, fill=(0, 0, 0, 185))
         d.text((1280 - w - 64, 34 + 12), badge, font=fb, fill=(255, 255, 255, 255))
     Image.alpha_composite(img, over).convert("RGB").save(path, "JPEG", quality=90)
+
+
+def timer_thumbnail(frame_path: str, minutes: int, label: str, path: str, badge: str = "") -> None:
+    """Miniature des minuteurs d'étude (02/01/2027) : l'horloge elle-même, énorme, dans un anneau.
+
+    L'ancien modèle (« 25 / 5 RAIN TIMER ») : 8 400 affichages, 0,5 % de clics."""
+    img = Image.open(frame_path).convert("RGB")
+    scale = max(1280 / img.width, 720 / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    x0, y0 = (img.width - 1280) // 2, (img.height - 720) // 2
+    img = ImageEnhance.Color(img.crop((x0, y0, x0 + 1280, y0 + 720))).enhance(1.25)
+    arr = np.asarray(img, np.float32)
+    arr *= min(1.0, 78 / max(1.0, float(arr.mean())))      # fond calme et sombre : l'horloge ressort
+    img = Image.fromarray(arr.clip(0, 255).astype(np.uint8)).convert("RGBA")
+    k = 2      # dessin en double taille puis réduit : anneau lisse
+    over = Image.new("RGBA", (1280 * k, 720 * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(over)
+    green, cx, cy, r = (150, 255, 150, 255), 640 * k, 318 * k, 276 * k
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0, 0, 0, 150))
+    d.arc((cx - r, cy - r, cx + r, cy + r), 0, 360, fill=(255, 255, 255, 70), width=26 * k)
+    d.arc((cx - r, cy - r, cx + r, cy + r), -90, 180, fill=green, width=26 * k)
+    clock, f = f"{minutes}:00", _font(178 * k)
+    while d.textlength(clock, font=f) > 2 * r - 84 * k:
+        f = _font(f.size - 4)
+    d.text((cx, cy), clock, font=f, fill=(255, 255, 255, 255), anchor="mm", stroke_width=4 * k, stroke_fill=(0, 0, 0, 220))
+    fl = _fit(d, label, 104 * k, 1050 * k)      # à gauche : YouTube affiche la durée dans le coin bas droit
+    d.text((44 * k, 655 * k), label, font=fl, fill=green, anchor="lm", stroke_width=7 * k, stroke_fill=(0, 0, 0, 240))
+    if badge:
+        fb = _font(56 * k)
+        w = d.textlength(badge, font=fb)
+        d.rounded_rectangle((1244 * k - w - 56 * k, 30 * k, 1244 * k, 124 * k), 20 * k, fill=(0, 0, 0, 190))
+        d.text((1216 * k - w, 77 * k), badge, font=fb, fill=(255, 255, 255, 255), anchor="lm")
+    over = over.resize((1280, 720), Image.LANCZOS)
+    Image.alpha_composite(img, over).convert("RGB").save(path, "JPEG", quality=90)

@@ -365,7 +365,11 @@ def main() -> None:
     meta["clips"] = [{"id": c["id"], "page": c.get("page", "")} for c in clips]
     meta["localizations"]["ar"]["title"] = re.sub(r"\s*\(20\d\d\)$", "", meta["localizations"]["ar"]["title"])
     thumb = str(out / "thumb.jpg")
-    visual.thumbnail(frame, meta["thumb_line1"], meta["thumb_line2"], thumb, meta["badge"], meta["accent"])
+    if theme.startswith("study") and tm:
+        visual.timer_thumbnail(frame, tm[0], "STUDY WITH RAIN" if theme == "study_rain" else "FOCUS + BROWN NOISE", thumb,
+                               meta["badge"])
+    else:
+        visual.thumbnail(frame, meta["thumb_line1"], meta["thumb_line2"], thumb, meta["badge"], meta["accent"])
     (out / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     shutil.rmtree(assets, ignore_errors=True)  # libère le disque avant l'assemblage final
 
