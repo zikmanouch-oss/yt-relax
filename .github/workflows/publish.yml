@@ -105,7 +105,12 @@ jobs:
           N: ${{ inputs.queries }}
           FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
         run: |
-          if [ "${N%% *}" = "sons" ]; then pip install -q requests; python scripts/find_sounds.py "${N#sons}"; else python scripts/niches.py $N; fi
+          if [ "${N%% *}" = "sons" ]; then pip install -q requests; python scripts/find_sounds.py "${N#sons}"
+            if [ -n "$(git status --porcelain assets/shush)" ]; then
+              git config user.name "yt-relax-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add assets/shush; git commit -qm "Sons CC0 : vrais « chhh » (Freesound)"; git pull -q --rebase; git push -q
+            fi
+          else python scripts/niches.py $N; fi
       - name: Langue audio « Non applicable »
         if: inputs.task == 'fixlang'
         run: python scripts/fix_audio_lang.py
