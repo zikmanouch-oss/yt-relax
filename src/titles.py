@@ -127,6 +127,15 @@ TITLES = {
     "baby_womb": [
         "Womb Sounds & Slow Heartbeat | {h} Hours for Newborn Sleep",
         "Heartbeat & Womb Sounds for Newborns | {h} Hours, Dim Night Sky"],
+    "baby_shh_white": [
+        "SHHH… Woman's Voice + White Noise for Baby Sleep | {h} Hours",
+        "SHHH… Real Shushing + White Noise for a Fussy Baby | {h} Hours"],
+    "baby_shh_rain": [
+        "SHHH… Woman's Voice + Soft Rain for Baby Sleep | {h} Hours",
+        "SHHH… Real Shushing + Gentle Rain for Naps & Bedtime | {h} Hours"],
+    "baby_shh_heart": [
+        "SHHH… Woman's Voice + Heartbeat for Newborn Sleep | {h} Hours",
+        "SHHH… Shushing + Womb Heartbeat for Newborns | {h} Hours"],
     "baby_shush": [
         "Gentle Shushing for Fussy Babies | {h} Hours, Calm Night Sky",
         "Shh… Soft Shushing for Baby Sleep | {h} Hours of Steady Sound"],
@@ -154,7 +163,10 @@ BLACK = {   # écran noir : un seul par ambiance, donc un titre suffit
     "white_noise": "White Noise, Black Screen | {h} Hours for Deep Sleep",
     "baby_white": "White Noise for Babies, Black Screen | {h} Hours of Soft, Steady Sound",
     "baby_womb": "Womb Sounds & Heartbeat for Newborns, Black Screen | {h} Hours",
-    "baby_shush": "Gentle Shushing for Babies, Black Screen | {h} Hours",
+    "baby_shush": "SHHH… Soft Shushing for Baby Sleep | {h} Hours, Black Screen",
+    "baby_shh_white": "SHHH… Woman's Voice + White Noise for Baby Sleep | {h} Hours, Black Screen",
+    "baby_shh_rain": "SHHH… Woman's Voice + Soft Rain for Baby Sleep | {h} Hours, Black Screen",
+    "baby_shh_heart": "SHHH… Woman's Voice + Heartbeat for Newborn Sleep | {h} Hours, Black Screen",
     "baby_fan": "Fan Sound for Babies, Black Screen | {h} Hours of White Noise",
 }
 # (mot 1, mot 2) sur la miniature ; plusieurs choix pour que deux vidéos proches ne se ressemblent pas
@@ -178,12 +190,19 @@ THUMBS = {
     "brown_noise": [("BROWN", "NOISE")], "pink_noise": [("PINK", "NOISE")],
     "green_noise": [("GREEN", "NOISE")], "white_noise": [("WHITE", "NOISE")],
     "baby_white": [("BABY", "WHITE NOISE")], "baby_womb": [("WOMB", "SOUNDS")],
-    "baby_shush": [("BABY", "SHUSHING")], "baby_fan": [("BABY", "FAN SOUND")],
+    "baby_shush": [("BABY", "SHUSHING")], **{k: [("SHHH…", "BABY SLEEP")] for k in ("baby_shh_white", "baby_shh_rain", "baby_shh_heart")},
+    "baby_fan": [("BABY", "FAN SOUND")],
 }
 ACCENT = {"fireplace": "fire", "snowfire": "fire", "blizzard": "winter", "ocean": "water", "waterfall": "water",
           "frequency": "music", "binaural": "music", "study_rain": "study", "study_noise": "study",
           **{k: "noise" for k in ("brown_noise", "pink_noise", "green_noise", "white_noise")},
-          **{k: "baby" for k in ("baby_white", "baby_womb", "baby_shush", "baby_fan")}}
+          **{k: "baby" for k in ("baby_white", "baby_womb", "baby_shush", "baby_fan", "baby_shh_white", "baby_shh_rain", "baby_shh_heart")}}
+# Affiches noir et blanc (02/01) : (très gros, ligne 2, ligne 3, décor), à la place d'une image + 2 mots
+POSTER = {"baby_shush": ("SHHH…", "SOFT SHUSHING", "FOR BABY SLEEP", "moon"),
+          "baby_shh_white": ("SHHH…", "WOMAN'S VOICE + WHITE NOISE", "FOR BABY SLEEP", "moon"),
+          "baby_shh_rain": ("SHHH…", "WOMAN'S VOICE + SOFT RAIN", "FOR BABY SLEEP", "moonrain"),
+          "baby_shh_heart": ("SHHH…", "WOMAN'S VOICE + HEARTBEAT", "FOR NEWBORN SLEEP", "moonheart")}
+POSTER_BLACK = {"storm": ("BLACK SCREEN", "HEAVY RAIN + THUNDER", "FOR DEEP SLEEP", "rain")}
 
 
 def key_of(e: dict) -> str:
@@ -217,7 +236,9 @@ def pick(e: dict, used: set[str], n_same: int = 0) -> dict:
     a, c = THUMBS[key][n_same % len(THUMBS[key])]
     badge = ("BLACK SCREEN" if e.get("black") else f"{hours:g} HOURS") if hours >= 1 else ""
     return {"title": title[:100], "thumb_line1": a.format(**v), "thumb_line2": c.format(**v), "badge": badge,
-            "accent": ACCENT.get(e["theme"], "rain")}
+            "accent": ACCENT.get(e["theme"], "rain"),
+            "poster": (*p, f"{hours:g} HOURS") if (p := POSTER.get(e["theme"]) or (e.get("black") and POSTER_BLACK.get(e["theme"])))
+            else None}
 
 
 def welcome(theme: str) -> tuple[str, str]:

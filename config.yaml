@@ -37,9 +37,12 @@ no_shorts_for: [G2vdBfBuoAk]
 # 28/12 : recentré sur ce que NOTRE public regarde. Au 27/12, fréquences + bébé = 68 % des vues avec 22 vidéos sur 64,
 # et les 4 meilleures vidéos sont toutes des fréquences. Pluie et hiver, très demandés sur YouTube, ne percent pas
 # encore ici : gardés, mais plus en tête. Étude : meilleur démarrage récent (32 vues en 2 jours), en test.
-# 02/01 : réglé sur les HEURES de visionnage (28 j), pas sur les vues : piano ≈ 70 h, bébé ≈ 39 h, feu ≈ 23 h,
-# chute d'eau ≈ 21 h, orage écran noir 15,5 h, bruit brun 7 h, étude 6 h (89 vues), blizzard 0,5 h (36 vues).
-family_weight: { binaural: 3.2, baby: 2.0, fireplace: 1.1, rain: 1.2, winter: 0.8, study: 0.7, noise: 0.6, waterfall: 0.7, ocean: 0.35 }
+# 02/01/2027, étude de niches (scripts/niches.py) : part des vidéos ORDINAIRES de chaînes < 5 000 abonnés qui dépassent
+# 1 000 vues en 4 semaines : « SHHH + bruit blanc » bébé 16/49 · pluie 13/29 · 432 Hz 7/36 · bruit blanc bébé 12/49 ·
+# orage écran noir 6/35 · feu 19/35 (effet Noël) · bruit brun 3/43 · pluie + feu 3/43 · train 3/46 · aquarium 2/46 ·
+# ventre + cœur 1/48 · minuteur d'étude 0/39 · histoires pour dormir 0/50. Nos heures (28 j) : piano 70, bébé 39, feu 23,
+# orage écran noir 15,5. → SHHH en tête, puis piano, bébé, pluie ; minuteurs d'étude arrêtés.
+family_weight: { shh: 3.6, binaural: 2.8, baby: 1.4, rain: 1.6, fireplace: 0.9, winter: 0.6, noise: 0.5, waterfall: 0.4, ocean: 0.3, study: 0.01 }
 balance_window: 14                     # équilibrage sur les 14 dernières vidéos longues (≈ 3 semaines et demie à 4 par semaine)
 short_weight: { winter: 1.3, rain: 1.2 }   # Shorts : coup de pouce saison + pluie (les 2 meilleurs Shorts)
 season: { winter: [11, 12, 1, 2] }     # l'hiver ne sort que de novembre à février
@@ -52,10 +55,7 @@ variants:
   - { theme: snowfire,    thunder: false, black: true }
   - { theme: storm,       thunder: true }
   - { theme: storm,       thunder: true, black: true }
-  - { theme: study_rain,  thunder: false, timer: "25/5x4" }
-  - { theme: study_noise, thunder: false, timer: "50/10x3" }
-  - { theme: study_rain,  thunder: false, timer: "50/10x3" }
-  - { theme: study_noise, thunder: false, timer: "25/5x4" }
+  # minuteurs d'étude arrêtés le 02/01 (0 vidéo sur 39 au-dessus de 1 000 vues ; chez nous 0,5 % de clics)
   - { theme: lake,        thunder: false }
   - { theme: ocean,     thunder: false }
   - { theme: fireplace, thunder: false }
@@ -87,6 +87,13 @@ variants:
   - { theme: white_noise, thunder: false }
   # sons pour endormir les bébés (01/12/2026, décision du propriétaire) : sons « pour parents » uniquement,
   # aucune berceuse. D'abord l'écran noir de chaque son, puis la version nature sombre (ciel de nuit).
+  # « SHHH… » (02/01/2027) : vraie voix de femme qui fait « chhh »
+  - { theme: baby_shh_white, thunder: false, black: true }
+  - { theme: baby_shh_rain,  thunder: false, black: true }
+  - { theme: baby_shh_heart, thunder: false, black: true }
+  - { theme: baby_shh_white, thunder: false }
+  - { theme: baby_shh_rain,  thunder: false }
+  - { theme: baby_shh_heart, thunder: false }
   - { theme: baby_white, thunder: false, black: true }
   - { theme: baby_womb,  thunder: false, black: true }
   - { theme: baby_shush, thunder: false, black: true }
@@ -246,4 +253,15 @@ themes:
     kind: fan                 # seul son bébé à partir de vrais enregistrements Freesound CC0
     sound: ["electric fan", "box fan", "fan noise", "desk fan"]   # pas « ceiling fan » : oscille et claque (test du 01/12)
     fallback_sound: "fan"
+  baby_shh_white:
+    <<: *baby
+    kind: shh_white
+  baby_shh_heart:
+    <<: *baby
+    kind: shh_heart
+  baby_shh_rain:
+    <<: *baby
+    kind: shh_rain            # fond : vraie pluie douce Freesound CC0, nivelée
+    sound: ["gentle rain", "soft rain", "light rain", "steady rain"]
+    fallback_sound: "rain"
   thunder_sound: ["distant thunder", "thunder rumble"]

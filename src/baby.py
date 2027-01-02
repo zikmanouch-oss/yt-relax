@@ -18,6 +18,7 @@ check_level() vérifie le fichier final avant publication.
 from __future__ import annotations
 
 import subprocess
+from pathlib import Path
 
 import numpy as np
 from scipy import signal
@@ -27,7 +28,7 @@ CHUNK_S = 30
 FADE_IN_S = 30
 FADE_OUT_S = 10
 PEAK = 0.4               # ≈ −8 dBFS : plafond doux (marge pour l'encodage AAC : crête finale ≤ −6 dBFS)
-KINDS = ("white", "womb", "shush", "fan")
+KINDS = ("white", "womb", "shush", "fan", "shh_white", "shh_heart", "shh_rain")
 
 
 # ------------------------------------------------------------------ outils
@@ -143,18 +144,85 @@ def _shush_env(n: int) -> np.ndarray:
     return (np.sin(up * np.pi / 2) ** 2) * (np.sin(down * np.pi / 2) ** 2)
 
 
+# ------------------------------------------------------------------ vrais « chhh » (02/01/2027)
+# Format « SHHH… + bruit blanc » : 16 vidéos ordinaires de petites chaînes sur 49 dépassent 1 000 vues en 4 semaines
+# (étude du 02/01, scripts/niches.py). Enregistrements CC0 de Freesound, gardés dans assets/shush/ :
+# 790619 (akoecreative) : une maman apaise un bébé, « sh-sh-shhh » ; 321588 (JanJanTO) : une femme, longs « shhhh » lents.
+SHUSH_DIR = Path(__file__).resolve().parent.parent / "assets" / "shush"
+SHH = {"mama": ("790619.ogg", 2000, [(4.66, 6.20), (6.32, 7.98), (7.99, 9.57), (9.58, 11.08), (11.21, 12.52),
+                                     (14.60, 15.78), (19.60, 20.98), (21.18, 22.52)], (0.45, 0.75)),
+       "slow": ("321588.ogg", 1500, [(0.0, 2.30), (2.60, 4.86), (5.14, 7.40), (7.97, 10.55)], (0.7, 1.1))}
+
+
+SHH_LEVEL = {"white": 0.090, "womb": 0.046, "bed": 0.058}      # force des « chhh » selon le fond
+
+
+def _shh_units(voice: str, rng: np.random.Generator, copies: int = 6) -> list[np.ndarray]:
+    """Chaque « chhh » en plusieurs versions (un peu plus lente, plus rapide, plus douce) : jamais deux fois la même suite."""
+    name, low, cuts, _ = SHH[voice]
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(SHUSH_DIR / name), "-ac", "1", "-ar", str(SR), "-f", "f32le",
+                          "-"], check=True, capture_output=True).stdout
+    x = np.frombuffer(raw, np.float32).astype(np.float64)
+    for b, a in (_ba(4, low, "highpass"), _ba(2, 7500, "lowpass")):      # sans ronflement ni tapotement ; aigus adoucis
+        x = signal.lfilter(b, a, x)
+    units = []
+    for t0, t1 in cuts:
+        u = x[int(t0 * SR):int(t1 * SR)]
+        loud = np.sqrt(np.convolve(u ** 2, np.ones(2205) / 2205, mode="same"))
+        u = u / (np.sqrt(np.mean(u[loud > 0.3 * loud.max()] ** 2)) + 1e-9)      # même force pour toutes
+        env = np.minimum(1, np.sqrt(np.convolve(u ** 2, np.ones(441) / 441, mode="same")) / 0.9)
+        u = u * np.minimum(1, 0.9 / np.maximum(0.9, env * 0.9 + 1e-9))
+        a, r = int((0.16 if voice == "slow" else 0.05) * SR), int(0.30 * SR)
+        u[:a] *= np.sin(np.linspace(0, np.pi / 2, a)) ** 2
+        u[-r:] *= np.cos(np.linspace(0, np.pi / 2, r)) ** 2
+        for _k in range(copies):
+            n = int(len(u) * rng.uniform(0.95, 1.07))
+            v = np.interp(np.linspace(0, len(u) - 1, n), np.arange(len(u)), u) * 10 ** (rng.uniform(-1.2, 0.3) / 20)
+            units.append(v)
+    return units
+
+
+def _shh_plan(total: int, voice: str, units: list, rng: np.random.Generator) -> list[tuple[int, int]]:
+    """(début, numéro du « chhh »), avec de courtes respirations plus longues de temps en temps."""
+    gap, out, t, last = SHH[voice][3], [], int(1.5 * SR), -1
+    while t < total:
+        k = int(rng.integers(len(units)))
+        if k // 6 == last:      # jamais deux fois de suite le même enregistrement
+            continue
+        last = k // 6
+        out.append((t, k))
+        t += len(units[k]) + int(rng.uniform(*gap) * SR)
+        if rng.random() < 0.08:
+            t += int(rng.uniform(0.8, 1.6) * SR)
+    return out
+
+
 # ------------------------------------------------------------------ rendu
-def render(seconds: int, out_path: str, seed: int, kind: str, fade_in: float = FADE_IN_S) -> None:
+def render(seconds: int, out_path: str, seed: int, kind: str, fade_in: float = FADE_IN_S,
+           bed: str | None = None) -> None:
     """Sons synthétisés (white, womb, shush). Le ventilateur (fan) passe par soundscape.mix + safety_pass.
     fade_in : 30 s pour les vidéos longues, ~2 s pour les Shorts."""
-    if kind not in ("white", "womb", "shush"):
+    shh = {"shh_white": "mama", "shh_heart": "slow", "shh_rain": "slow"}.get(kind)
+    if kind == "shh_rain" and not bed:
+        raise ValueError("shh_rain : il faut un fond de pluie réel (bed)")
+    kind = {"shh_white": "white", "shh_heart": "womb", "shh_rain": "bed"}.get(kind, kind)
+    if kind not in ("white", "womb", "shush", "bed"):
         raise ValueError(f"Son bébé inconnu ou non synthétisé : {kind}")
     rng = np.random.default_rng(seed)
     total = int(seconds * SR)
     gain_slow = _slow_gain(total, rng, db=1.5)
     hp = _ba(2, 35, "highpass")
+    if shh:
+        units = _shh_units(shh, rng)
+        plan = _shh_plan(total, shh, units, rng)
+        starts = np.array([p[0] for p in plan])
+        longest = max(len(u) for u in units)
 
-    if kind == "white":
+    if kind == "bed":      # fond réel (pluie), déjà nivelé par safety_pass
+        voices, level = [], 0.05
+        bed_proc = subprocess.Popen(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", bed, "-ac", "2", "-ar", str(SR),
+                                     "-f", "f32le", "-"], stdout=subprocess.PIPE)
+    elif kind == "white":
         voices = [_Filtered(rng, [hp, _ba(2, 5200, "lowpass"), _ba(1, 9000, "lowpass")]) for _ in range(2)]
         level = 0.05
     elif kind == "womb":
@@ -174,9 +242,10 @@ def render(seconds: int, out_path: str, seed: int, kind: str, fade_in: float = F
         sh_level = 0.068
 
     # calibrage du niveau des voix de fond
-    probe = np.stack([voices[0].render(10 * SR), voices[1].render(10 * SR)], axis=1)
-    probe = probe + 0.35 * probe[:, ::-1]
-    g = level / (float(np.sqrt(np.mean(probe ** 2))) + 1e-12)
+    if kind != "bed":
+        probe = np.stack([voices[0].render(10 * SR), voices[1].render(10 * SR)], axis=1)
+        probe = probe + 0.35 * probe[:, ::-1]
+        g = level / (float(np.sqrt(np.mean(probe ** 2))) + 1e-12)
     if kind == "shush":
         p2 = sh_src[0].render(10 * SR)
         g_sh = sh_level / (float(np.sqrt(np.mean(p2 ** 2))) + 1e-12)
@@ -186,8 +255,13 @@ def render(seconds: int, out_path: str, seed: int, kind: str, fade_in: float = F
     for s0 in range(0, total, chunk):
         n = min(chunk, total - s0)
         idx = np.arange(s0, s0 + n)
-        a = np.stack([voices[0].render(n), voices[1].render(n)], axis=1)
-        a = (a + 0.35 * a[:, ::-1]) * g
+        if kind == "bed":
+            a = np.frombuffer(bed_proc.stdout.read(n * 8), np.float32).reshape(-1, 2).astype(np.float64)
+            if len(a) < n:
+                raise RuntimeError("Fond de pluie trop court")
+        else:
+            a = np.stack([voices[0].render(n), voices[1].render(n)], axis=1)
+            a = (a + 0.35 * a[:, ::-1]) * g
 
         if kind == "womb":
             mod = np.full(n, 0.55)
@@ -215,13 +289,25 @@ def render(seconds: int, out_path: str, seed: int, kind: str, fade_in: float = F
                 env[a0:a1] += e[a0 - st:a1 - st]
             a += sh * env[:, None]
 
+        if shh:
+            sh = np.zeros(n)
+            i0, i1 = np.searchsorted(starts, s0 - longest), np.searchsorted(starts, s0 + n)
+            for st0, k in plan[i0:i1]:
+                u, st = units[k], st0 - s0
+                a0, a1 = max(0, st), min(n, st + len(u))
+                if a0 < a1:
+                    sh[a0:a1] += u[a0 - st:a1 - st]
+            a = a * (0.72 if kind == "white" else 0.85 if kind == "bed" else 1.0) + (SHH_LEVEL[kind] * sh)[:, None]
+
         a *= gain_slow(idx)[:, None]
         t = idx / SR
         a *= (np.sin(np.clip(t / fade_in, 0, 1) * np.pi / 2) ** 2
               * np.clip((seconds - t) / FADE_OUT_S, 0, 1))[:, None]
-        a = _soft_limit(a)
+        a = _soft_limit(a) * ((0.76 if kind == "white" else 0.84) if shh else 1.0)      # « chhh » : marge de crête après encodage AAC
         enc.stdin.write(np.clip(a * 32767, -32768, 32767).astype("<i2").tobytes())
     enc.stdin.close()
+    if kind == "bed":
+        bed_proc.kill()
     if enc.wait() != 0:
         raise RuntimeError("Encodage audio échoué")
 

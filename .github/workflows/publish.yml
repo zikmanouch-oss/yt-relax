@@ -9,7 +9,7 @@ run-name: >-
 
 on:
   schedule:
-    - cron: "17 10 * * 0,2,4,5"   # vidéo longue, 4 par semaine : dimanche, mardi, jeudi, vendredi (28/12 ; avant : tous les jours). 10:17 UTC (13/12 ; avant 18:17) : avec les 5–15 h de retard de GitHub, elle tombe en pleine journée du Pacifique au lieu de chevaucher minuit
+    - cron: "17 10 * * *"   # vidéo longue, une par jour depuis le 02/01/2027 (objectif heures ; 4 par semaine du 28/12 au 01/01). 10:17 UTC (13/12 ; avant 18:17) : avec les 5–15 h de retard de GitHub, elle tombe en pleine journée du Pacifique au lieu de chevaucher minuit
     - cron: "41 16 * * *"   # tous les jours à 16:41 UTC : Short qui renvoie vers une vidéo 8 h
     - cron: "41 22 * * *"   # 2e Short du jour (depuis le 28/11)
     - cron: "41 2 * * *"    # 3e Short, un jour sur deux seulement (plafond max_per_day_alt ; sinon sauté)
@@ -29,7 +29,7 @@ on:
         type: string
         default: ""
       theme:
-        description: "Forcer une ambiance (vide = rotation) : window, forest, lake, roof, fireplace, ocean, waterfall, binaural, frequency, brown_noise, pink_noise, green_noise, white_noise, baby_white, baby_womb, baby_shush, baby_fan, storm, blizzard, snowfire, study_rain, study_noise"
+        description: "Forcer une ambiance (vide = rotation) : window, forest, lake, roof, fireplace, ocean, waterfall, binaural, frequency, brown_noise, pink_noise, green_noise, white_noise, baby_white, baby_womb, baby_shush, baby_fan, baby_shh_white, baby_shh_rain, baby_shh_heart, storm, blizzard, snowfire, study_rain, study_noise"
         type: string
         default: ""
       thunder:
@@ -148,7 +148,7 @@ jobs:
           N: ${{ inputs.queries }}
         run: |
           pip install -q requests Pillow numpy
-          if [ "${N%% *}" = "study" ]; then python scripts/refresh_study.py ${N#study}; else python scripts/refresh_old.py $N; fi
+          if [ "${N%% *}" = "study" ]; then python scripts/refresh_study.py ${N#study}; elif [ "${N%% *}" = "poster" ]; then python scripts/refresh_poster.py ${N#poster}; else python scripts/refresh_old.py $N; fi
       - name: Noter les changements
         if: always() && inputs.task == 'refresh'
         run: |

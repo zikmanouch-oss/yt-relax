@@ -112,3 +112,53 @@ def timer_thumbnail(frame_path: str, minutes: int, label: str, path: str, badge:
         d.text((1216 * k - w, 77 * k), badge, font=fb, fill=(255, 255, 255, 255), anchor="lm")
     over = over.resize((1280, 720), Image.LANCZOS)
     Image.alpha_composite(img, over).convert("RGB").save(path, "JPEG", quality=90)
+
+
+def poster(big: str, line2: str, line3: str, scene: str, badge: str, path: str, seed: int = 0) -> None:
+    """Affiche noir et blanc (02/01/2027) : un mot énorme sur fond noir. Sur un téléphone, c'est le contraste qui arrête le
+    pouce ; nos miniatures « photo + 2 mots » font 1,2 à 2,5 % de clics. Décor dessiné ici : lune, pluie, cœur.
+    Jamais de photo de bébé ni de berceau (règle « conçu pour les enfants »)."""
+    k, W, H = 2, 1280, 720
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    mx, my, r = 1112, 262, 112
+    glow = 62 * np.exp(-(((xx - mx) ** 2 + (yy - my) ** 2) / (2 * 260.0 ** 2)))
+    if scene == "rain":
+        glow = 46 * np.exp(-((yy - H) ** 2) / (2 * 300.0 ** 2))
+    base = Image.fromarray((8 + glow + rng.normal(0, 1.2, (H, W))).clip(0, 255).astype(np.uint8)).convert("RGB")
+    over = Image.new("RGBA", (W * k, H * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(over)
+    if scene.startswith("moon"):
+        for _ in range(46):
+            x, y, q = rng.uniform(20, W - 20), rng.uniform(15, 470), rng.choice([1.2, 1.8, 2.6])
+            d.ellipse(((x - q) * k, (y - q) * k, (x + q) * k, (y + q) * k), fill=(255, 255, 255, int(rng.uniform(90, 220))))
+        if "heart" in scene:
+            t = np.linspace(0, 2 * np.pi, 400)
+            hx, hy = 16 * np.sin(t) ** 3, 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)
+            d.polygon([((mx + 6.6 * u) * k, (my - 6.6 * w_) * k) for u, w_ in zip(hx, hy)], fill=(244, 244, 240, 255))
+        else:
+            moon = Image.new("L", (W * k, H * k), 0)
+            m = ImageDraw.Draw(moon)
+            m.ellipse(((mx - r) * k, (my - r) * k, (mx + r) * k, (my + r) * k), fill=245)
+            m.ellipse(((mx - r - 48) * k, (my - r - 26) * k, (mx + r - 48) * k, (my + r - 26) * k), fill=0)
+            over.paste(Image.new("RGBA", over.size, (244, 244, 240, 255)), (0, 0), moon)
+    if "rain" in scene:
+        for _ in range(260 if scene == "rain" else 90):
+            x, y, ln = rng.uniform(0 if scene == "rain" else 620, W), rng.uniform(-40, H), rng.uniform(26, 78)
+            d.line((x * k, y * k, (x - ln * 0.16) * k, (y + ln) * k), fill=(255, 255, 255, int(rng.uniform(35, 120))), width=2 * k)
+    fb = _fit(d, big, (400 if len(big) < 8 else 205) * k, (925 if scene != "rain" else 1180) * k)
+    f2 = _fit(d, line2, 118 * k, 1180 * k)
+    f3 = _fit(d, line3, 84 * k, 900 * k)
+    gap = 34 * k
+    hb, h2, h3 = (d.textbbox((0, 0), t, font=f, anchor="ls") for t, f in ((big, fb), (line2, f2), (line3, f3)))
+    y = (H * k - ((hb[3] - hb[1]) + (h2[3] - h2[1]) + (h3[3] - h3[1]) + 2 * gap)) / 2 - 6 * k
+    for t, f, bb, col in ((big, fb, hb, (255, 255, 255)), (line2, f2, h2, (255, 255, 255)), (line3, f3, h3, (190, 190, 190))):
+        y += bb[3] - bb[1]
+        d.text((50 * k, y - bb[3]), t, font=f, fill=(*col, 255), anchor="ls", stroke_width=5 * k, stroke_fill=(0, 0, 0, 255))
+        y += gap
+    fx = _font(50 * k)
+    w = d.textlength(badge, font=fx)
+    d.rounded_rectangle((W * k - w - 84 * k, 26 * k, W * k - 30 * k, 112 * k), 16 * k, fill=(255, 255, 255, 255))
+    d.text((W * k - w - 57 * k, 69 * k), badge, font=fx, fill=(0, 0, 0, 255), anchor="lm")
+    over = over.resize((W, H), Image.LANCZOS)
+    Image.alpha_composite(base.convert("RGBA"), over).convert("RGB").save(path, "JPEG", quality=92)

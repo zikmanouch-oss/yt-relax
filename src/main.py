@@ -35,10 +35,11 @@ FAMILY = {"fireplace": "fireplace", "ocean": "ocean", "waterfall": "waterfall", 
           "white_noise": "noise",
           # sons pour endormir les bébés (01/12/2026, consigne claude/consigne-agent-web-bebe.md)
           "baby_white": "baby", "baby_womb": "baby", "baby_shush": "baby", "baby_fan": "baby",
+          "baby_shh_white": "shh", "baby_shh_rain": "shh", "baby_shh_heart": "shh",      # « SHHH… » (02/01/2027)
           # nouveaux styles (23/12/2026)
           "blizzard": "winter", "snowfire": "winter", "study_rain": "study", "study_noise": "study"}
 # toutes les autres ambiances = « rain »
-FAMILIES = ("winter", "rain", "study", "binaural", "fireplace", "baby", "noise", "ocean", "waterfall")
+FAMILIES = ("shh", "winter", "rain", "study", "binaural", "fireplace", "baby", "noise", "ocean", "waterfall")
 STATS = ROOT / "stats" / "daily.json"
 
 
@@ -249,21 +250,21 @@ def main() -> None:
     tonal_mode = tcfg.get("mode") == "tonal"
     noise_mode = tcfg.get("mode") == "noise"       # bruit coloré synthétisé : aucun enregistrement
     # bébé : seul le ventilateur utilise de vrais enregistrements, les autres sons sont calculés
-    synth_only = noise_mode or (tonal_mode and not bed) or (baby_mode and tcfg.get("kind") != "fan")
+    synth_only = noise_mode or (tonal_mode and not bed) or (baby_mode and tcfg.get("kind") not in ("fan", "shh_rain"))
     sounds = [] if synth_only else sources.freesound_sounds(
         rng.choice(tcfg["sound"]), int(cfg.get("sounds_per_video", 5)), assets, rng, avoid=avoid_sounds)
-    if baby_mode and tcfg.get("kind") == "fan":
+    if baby_mode and tcfg.get("kind") in ("fan", "shh_rain"):
         # ventilateur : on ne garde que les enregistrements réguliers (pas d'allumage, de claquement, d'oscillation)
         for q in tcfg["sound"]:
             steady = [s for s in sounds if baby.steadiness(s["path"]) <= 1.5]
-            print(f"Ventilateur : {len(steady)}/{len(sounds)} enregistrements réguliers", flush=True)
+            print(f"Son régulier : {len(steady)}/{len(sounds)} enregistrements réguliers", flush=True)
             if len(steady) >= 3:
                 break
             sounds = steady + sources.freesound_sounds(q, 5, assets, rng,
                                                        avoid=avoid_sounds | {s["id"] for s in sounds})
         sounds = [s for s in sounds if baby.steadiness(s["path"]) <= 1.5]
         if len(sounds) < 2:
-            raise SystemExit("Ventilateur : pas assez d'enregistrements réguliers sur Freesound. Rien n'est publié.")
+            raise SystemExit("Son bébé : pas assez d'enregistrements réguliers sur Freesound. Rien n'est publié.")
     if not synth_only and not baby_mode and len(sounds) < 3:
         sounds += sources.freesound_sounds(tcfg.get("fallback_sound", "rain"), 5 - len(sounds), assets, rng,
                                            avoid=avoid_sounds | {s["id"] for s in sounds})
@@ -310,11 +311,15 @@ def main() -> None:
     elif noise_mode:
         noise.render(seconds, audio, seed, color=tcfg["color"])
     elif baby_mode:
-        if tcfg["kind"] == "fan":
-            raw = str(out / "fan_raw.m4a")
+        if tcfg["kind"] in ("fan", "shh_rain"):
+            raw, rain = str(out / "fan_raw.m4a"), str(out / "rain_bed.m4a")
             soundscape.mix([s["path"] for s in sounds], [], seconds, raw, seed, steady=True)
-            baby.safety_pass(raw, audio, seconds)
+            baby.safety_pass(raw, audio if tcfg["kind"] == "fan" else rain, seconds,
+                             **({} if tcfg["kind"] == "fan" else {"fade_in": 0.1, "target_rms": 0.045}))
             Path(raw).unlink(missing_ok=True)
+            if tcfg["kind"] == "shh_rain":
+                baby.render(seconds, audio, seed, "shh_rain", bed=rain)
+                Path(rain).unlink(missing_ok=True)
         else:
             baby.render(seconds, audio, seed, tcfg["kind"])
         level = baby.check_level(audio)
@@ -365,7 +370,9 @@ def main() -> None:
     meta["clips"] = [{"id": c["id"], "page": c.get("page", "")} for c in clips]
     meta["localizations"]["ar"]["title"] = re.sub(r"\s*\(20\d\d\)$", "", meta["localizations"]["ar"]["title"])
     thumb = str(out / "thumb.jpg")
-    if theme.startswith("study") and tm:
+    if meta.get("poster"):
+        visual.poster(*meta["poster"], thumb, seed=seed)
+    elif theme.startswith("study") and tm:
         visual.timer_thumbnail(frame, tm[0], "STUDY WITH RAIN" if theme == "study_rain" else "FOCUS + BROWN NOISE", thumb,
                                meta["badge"])
     else:

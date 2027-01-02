@@ -73,9 +73,13 @@ TITLES = {
     "baby_white": ["White Noise That Helps Babies Sleep 👶 #shorts", "Soft White Noise for Your Baby's Bedtime 👶 #shorts"],
     "baby_womb": ["Womb Sounds & Heartbeat for Newborns 👶 #shorts", "Mother's Heartbeat Sound to Soothe a Newborn 👶 #shorts"],
     "baby_shush": ["Gentle Shushing to Calm a Fussy Baby 👶 #shorts", "Shush Sound for Baby Sleep 👶 #shorts"],
+    "baby_shh_white": ["SHHH… Baby Won't Sleep? Try This 👶 #shorts", "Woman's Shhh + White Noise for Baby Sleep 👶 #shorts"],
+    "baby_shh_rain": ["SHHH… + Soft Rain for a Fussy Baby 👶 #shorts", "Woman's Shhh + Rain to Settle Baby 👶 #shorts"],
+    "baby_shh_heart": ["SHHH… + Heartbeat for Newborns 👶 #shorts", "Woman's Shhh + Womb Heartbeat 👶 #shorts"],
     "baby_fan": ["Fan Sound to Help Babies Sleep 👶 #shorts", "Fan White Noise for a Fussy Baby 👶 #shorts"],
 }
-BABY = ("baby_white", "baby_womb", "baby_shush", "baby_fan")
+SHH = ("baby_shh_white", "baby_shh_rain", "baby_shh_heart")
+BABY = ("baby_white", "baby_womb", "baby_shush", "baby_fan", *SHH)
 AR_TITLES = {
     "storm": "مطر غزير ورعد للنوم العميق ⛈️ #shorts",
     "blizzard": "صوت العاصفة الثلجية للنوم ❄️ #shorts",
@@ -98,6 +102,7 @@ AR_TITLES = {
     "baby_white": "الضوضاء البيضاء لمساعدة الرضع على النوم 👶 #shorts",
     "baby_womb": "أصوات الرحم ونبضات القلب لحديثي الولادة 👶 #shorts",
     "baby_shush": "صوت «شش» لتهدئة الرضيع 👶 #shorts",
+    **{t: "صوت «ششش» لتهدئة الرضيع ومساعدته على النوم 👶 #shorts" for t in SHH},
     "baby_fan": "صوت المروحة لمساعدة الرضع على النوم 👶 #shorts",
 }
 LINE1 = {"storm": "HEAVY RAIN & THUNDER", "blizzard": "WINTER BLIZZARD", "snowfire": "FIRE & SNOWSTORM",
@@ -107,7 +112,8 @@ LINE1 = {"storm": "HEAVY RAIN & THUNDER", "blizzard": "WINTER BLIZZARD", "snowfi
          "waterfall": "WATERFALL", "binaural": "ALPHA WAVES 10 HZ", "frequency": "{hz} HZ CALM MUSIC",
          "brown_noise": "BROWN NOISE", "pink_noise": "PINK NOISE", "green_noise": "GREEN NOISE",
          "white_noise": "WHITE NOISE", "baby_white": "WHITE NOISE FOR BABIES", "baby_womb": "WOMB & HEARTBEAT",
-         "baby_shush": "GENTLE SHUSHING", "baby_fan": "FAN SOUND FOR BABIES"}
+         "baby_shush": "GENTLE SHUSHING", "baby_shh_white": "SHHH… + WHITE NOISE",
+         "baby_shh_rain": "SHHH… + SOFT RAIN", "baby_shh_heart": "SHHH… + HEARTBEAT", "baby_fan": "FAN SOUND FOR BABIES"}
 HASHTAGS = {"storm": "#heavyrain #thunderstorm", "blizzard": "#blizzard #wintersounds",
             "snowfire": "#fireplace #cozywinter", "study_rain": "#pomodoro #studywithme",
             "study_noise": "#brownnoise #studywithme",
@@ -116,7 +122,7 @@ HASHTAGS = {"storm": "#heavyrain #thunderstorm", "blizzard": "#blizzard #winters
             "frequency": "#{hz}hz #relaxingmusic", "brown_noise": "#brownnoise #sleepsounds",
             "pink_noise": "#pinknoise #sleepsounds", "green_noise": "#greennoise #sleepsounds",
             "white_noise": "#whitenoise #sleepsounds",
-            **{t: "#babysleep #whitenoise" for t in ("baby_white", "baby_womb", "baby_shush", "baby_fan")}}
+            **{t: "#babysleep #whitenoise" for t in BABY}}
 
 
 # Accroche affichée en grand pendant les 3,5 premières secondes (76 % des gens balayaient aussitôt)
@@ -129,6 +135,7 @@ HOOKS = {
     "waterfall": ["Noisy night?\nTry this.", "Imagine waking up\nto this sound"],
     "noise": ["Too much noise?\nTry this one.", "Brain won't\nswitch off?"],
     "baby": ["Baby won't settle?\nTry this sound."],
+    "shh": ["Shhh…", "Baby won't sleep?\nShhh…"],
     "study": ["Can't focus?\nStart now.", "One more hour\nof study?"],
 }
 
@@ -190,7 +197,7 @@ def _choose(longs: list, shorts: list, cfg: dict, stats: dict) -> dict | None:
     made: dict[str, int] = {}
     for sh in shorts:
         made[sh["for_video"]] = made.get(sh["for_video"], 0) + 1
-    limit = {"rain": 4, "winter": 9,      # 02/01 : blizzard = 259, 355 et 390 vues, 3 à 5 fois les autres
+    limit = {"shh": 5, "rain": 4, "winter": 9,      # 02/01 : blizzard = 259, 355 et 390 vues, 3 à 5 fois les autres
               "study": 3, "binaural": 3, "fireplace": 3}
     cands: dict[str, list] = {}
     for h in longs:
@@ -352,13 +359,18 @@ def main() -> None:
         raise SystemExit("Aucun clip exploitable.")
 
     audio, raw_audio = str(out / "short_audio.m4a"), str(out / "short_raw.m4a")
-    if tcfg.get("mode") == "baby" and tcfg["kind"] != "fan":
+    if tcfg.get("mode") == "baby" and tcfg["kind"] not in ("fan", "shh_rain"):
         baby.render(RAW, raw_audio, seed, tcfg["kind"], fade_in=2)
     elif tcfg.get("mode") == "baby":
         sounds = _sounds(tcfg, assets, rng, fallback=False)
         raw = str(out / "short_fan_raw.m4a")
         soundscape.mix([s["path"] for s in sounds], [], RAW, raw, seed, steady=True)
-        baby.safety_pass(raw, raw_audio, RAW, fade_in=2)
+        if tcfg["kind"] == "shh_rain":
+            rain = str(out / "short_rain.m4a")
+            baby.safety_pass(raw, rain, RAW, fade_in=0.1, target_rms=0.045)
+            baby.render(RAW, raw_audio, seed, "shh_rain", fade_in=2, bed=rain)
+        else:
+            baby.safety_pass(raw, raw_audio, RAW, fade_in=2)
     elif tcfg.get("mode") == "noise":
         noise.render(RAW, raw_audio, seed, color=tcfg["color"])
     elif tcfg.get("mode") == "tonal":
