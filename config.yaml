@@ -44,7 +44,7 @@ no_shorts_for: [G2vdBfBuoAk]
 # orage écran noir 15,5. → SHHH en tête, puis piano, bébé, pluie ; minuteurs d'étude arrêtés.
 family_weight: { shh: 3.6, binaural: 2.8, baby: 1.4, rain: 1.6, fireplace: 0.9, winter: 0.6, noise: 0.5, waterfall: 0.4, ocean: 0.3, study: 0.01 }
 balance_window: 14                     # équilibrage sur les 14 dernières vidéos longues (≈ 3 semaines et demie à 4 par semaine)
-short_weight: { winter: 1.3, rain: 1.2 }   # Shorts : coup de pouce saison + pluie (les 2 meilleurs Shorts)
+short_weight: { shh: 1.5, winter: 1.3, rain: 1.2 }   # Shorts : coup de pouce saison + pluie (les 2 meilleurs Shorts)
 season: { winter: [11, 12, 1, 2] }     # l'hiver ne sort que de novembre à février
 
 variants:
