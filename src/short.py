@@ -135,7 +135,7 @@ HOOKS = {
     "waterfall": ["Noisy night?\nTry this.", "Imagine waking up\nto this sound"],
     "noise": ["Too much noise?\nTry this one.", "Brain won't\nswitch off?"],
     "baby": ["Baby won't settle?\nTry this sound."],
-    "shh": ["Shhh…", "Baby won't sleep?\nShhh…"],
+    "shh": ["Tired of shushing?\nLet this do it.", "Baby won't sleep?\nShhh…"],
     "study": ["Can't focus?\nStart now.", "One more hour\nof study?"],
 }
 
