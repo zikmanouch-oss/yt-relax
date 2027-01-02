@@ -51,7 +51,7 @@ on:
       task:
         description: "Tâche"
         type: choice
-        options: [video, short, stats, report, branding, status, playlist_add, playlist_create, extra_backfill, noads, links, arabic, fixlang, check_shorts, podcast, refresh]
+        options: [video, short, stats, report, branding, status, playlist_add, playlist_create, extra_backfill, noads, links, arabic, fixlang, check_shorts, podcast, refresh, niches]
         default: video
       queries:
         description: "branding : recherches séparées par ; — playlist_add : « VIDEO_ID PLAYLIST_ID »"
@@ -87,7 +87,7 @@ jobs:
 
   status:
     name: Tâche ${{ inputs.task }}
-    if: inputs.task == 'status' || inputs.task == 'playlist_add' || inputs.task == 'noads' || inputs.task == 'links' || inputs.task == 'arabic' || inputs.task == 'fixlang' || inputs.task == 'playlist_create' || inputs.task == 'extra_backfill' || inputs.task == 'refresh'
+    if: inputs.task == 'status' || inputs.task == 'playlist_add' || inputs.task == 'noads' || inputs.task == 'links' || inputs.task == 'arabic' || inputs.task == 'fixlang' || inputs.task == 'playlist_create' || inputs.task == 'extra_backfill' || inputs.task == 'refresh' || inputs.task == 'niches'
     runs-on: ubuntu-latest
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -99,6 +99,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q google-api-python-client google-auth
+      - name: Étude des niches (lecture seule)
+        if: inputs.task == 'niches'
+        env:
+          N: ${{ inputs.queries }}
+        run: python scripts/niches.py $N
       - name: Langue audio « Non applicable »
         if: inputs.task == 'fixlang'
         run: python scripts/fix_audio_lang.py
