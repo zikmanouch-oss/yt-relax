@@ -190,7 +190,8 @@ def _choose(longs: list, shorts: list, cfg: dict, stats: dict) -> dict | None:
     made: dict[str, int] = {}
     for sh in shorts:
         made[sh["for_video"]] = made.get(sh["for_video"], 0) + 1
-    limit = {"rain": 4, "winter": 4, "study": 3, "binaural": 3, "fireplace": 3}
+    limit = {"rain": 4, "winter": 9,      # 02/01 : blizzard = 259, 355 et 390 vues, 3 à 5 fois les autres
+              "study": 3, "binaural": 3, "fireplace": 3}
     cands: dict[str, list] = {}
     for h in longs:
         f = family_of(h["theme"])
@@ -203,7 +204,8 @@ def _choose(longs: list, shorts: list, cfg: dict, stats: dict) -> dict | None:
     weight = {}
     for f in FAMILIES:
         x = [v for g, v in seen if g == f]
-        weight[f] = (sum(x) + 3 * mean) / (len(x) + 3) * float((cfg.get("short_weight") or {}).get(f, 1))
+        # exposant 1,4 (02/01) : les ambiances qui marchent nettement mieux prennent plus de place
+        weight[f] = ((sum(x) + 3 * mean) / (len(x) + 3)) ** 1.4 * float((cfg.get("short_weight") or {}).get(f, 1))
     recent = [family_of(sh["theme"]) for sh in shorts[-14:]]
     pool = [f for f in cands if not recent or f != recent[-1]] or list(cands)
     fam = min(pool, key=lambda f: (recent.count(f) + 0.5) / max(weight[f], 1e-6))
